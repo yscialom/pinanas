@@ -52,7 +52,9 @@ jobs:
           settings_pinanas_network_smtp_sender: "${{ secrets.settings_pinanas_network_smtp_sender }}"
           settings_pinanas_network_smtp_username: "${{ secrets.settings_pinanas_network_smtp_username }}"
         run: |
-          mkdir dist
+          mkdir -p dist/immich/data external/media external/upload
+          ln -s "${PWD}/external/media" dist/media               # absolute symlink
+          ln -s ../../../external/upload dist/immich/data/upload # relative symlink
           envsubst <test/settings.yaml.d/ci.yaml >dist/settings.yaml
 
       - name: Cache pip wheels

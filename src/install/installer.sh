@@ -5,6 +5,33 @@ PINANAS_VENV="${PINANAS_DIST}/.venv"
 
 . ${PINANAS_SRC}/install/installer/configure-logging.sh
 
+# List symlinks in the installation directory, down to the deepest directory created by the playbook.
+list_symlinks () {
+    find "${PINANAS_DIST}" -maxdepth 5 -path "${PINANAS_DIST}/.venv" -prune -o -type l -print 2>/dev/null
+}
+
+# The playbook runs in a container, where symlinks to directories outside of the installation directory are broken.
+# List the volumes (source:destination) making their targets available where the symlinks point to.
+list_symlink_mounts () {
+    list_symlinks | while IFS= read -r link ; do
+        if [ ! -e "${link}" ] ; then
+            warn "${link} ignored: its target does not exist on this host."
+            continue
+        fi
+        [ -d "${link}" ] || continue
+        target="$(readlink "${link}")"
+        case "${target}" in
+            /*) ;;
+            *) target="/pinanas/dist${link#"${PINANAS_DIST}"}/../${target}" ;;
+        esac
+        target="$(realpath -ms "${target}")"
+        case "${target}" in
+            /pinanas/dist/*) continue ;; # already available
+        esac
+        echo "$(readlink -f "${link}"):${target}"
+    done | sort -u
+}
+
 configure () {
     local tag=pinanas-config
     docker build \
@@ -16,6 +43,12 @@ configure () {
     mkdir -p "${PINANAS_VENV}"
     trap "docker volume rm pinanas-config" EXIT
     docker volume create pinanas-config >/dev/null # used for inter-container communication
+    set -- "${tag}" "$@"
+    while IFS= read -r mount ; do
+        [ -n "${mount}" ] && set -- -v "${mount}" "$@"
+    done <<EOF
+$(list_symlink_mounts)
+EOF
     docker run \
         --rm \
         --net host `# necessary to detect network properties from default settings` \
@@ -28,7 +61,6 @@ configure () {
         -v "${PINANAS_DIST}":/pinanas/dist \
         -v "${PINANAS_VENV}":/pinanas/venv \
         -v /var/run/docker.sock:/var/run/docker.sock \
-        ${tag} \
         "$@"
 }
 

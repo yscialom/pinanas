@@ -72,6 +72,16 @@ sudo mkdir -p /opt/pinanas
 sudo chown pinanas:pinanas /opt/pinanas
 ```
 
+### Storing data on other disks
+Directories in the installation directory can be symbolic links to directories stored elsewhere, for instance on another
+disk:
+```bash
+ln -s /mnt/disk/media /opt/pinanas/media
+```
+- The target must exist and be owned by the user running the installation.
+- Link the whole `media` directory, not its content: links _inside_ a directory used by a service (e.g. `media/movies`)
+  are broken from this service's point of view.
+
 
 Settings
 --------
