@@ -1,6 +1,6 @@
 ## === IMMMICH ===
 immich-server:
-  image: ghcr.io/immich-app/immich-server:v2.1.0
+  image: ghcr.io/immich-app/immich-server:v4.0.1
   container_name: immich_server
   user: "{{ PUID }}:{{ PGID }}"
   depends_on:
@@ -41,13 +41,14 @@ immich-server:
     - ./immich/config:/config
     - ./media/photos:/mnt/photos:ro
     - ./immich/data/upload:/usr/src/app/upload
+    - ./immich/data/cache:/cache
   restart: unless-stopped
   healthcheck:
     disable: false
     start_period: 60s
 
 immich-machine-learning:
-  image: ghcr.io/immich-app/immich-machine-learning:v2.1.0
+  image: ghcr.io/immich-app/immich-machine-learning:v4.0.1
   container_name: immich_machine_learning
   user: "{{ PUID }}:{{ PGID }}"
   depends_on:
@@ -71,9 +72,10 @@ immich-machine-learning:
     start_period: 60s
 
 immich-database:
-  image: ghcr.io/immich-app/postgres:14-vectorchord0.3.0-pgvectors0.2.0
+  image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
   container_name: immich_database
   user: "{{ PUID }}:{{ PGID }}"
+  shm_size: 128mb
   networks:
     immich:
       aliases:
@@ -94,7 +96,7 @@ immich-database:
   restart: unless-stopped
 
 immich-redis:
-  image: docker.io/valkey/valkey:8-alpine3.22
+  image: docker.io/valkey/valkey:9-alpine3.24
   container_name: immich_redis
   user: "{{ PUID }}:{{ PGID }}"
   networks:
