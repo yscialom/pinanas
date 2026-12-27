@@ -54,7 +54,7 @@ nextcloud:
     - "traefik.enable=true"
     - "traefik.docker.network={{ internal.install.path | basename }}_pinanas"
     - "traefik.http.routers.nextcloud-secure.entrypoints=https"
-    - "traefik.http.routers.nextcloud-secure.middlewares=authelia@docker"
+    - "traefik.http.routers.nextcloud-secure.middlewares=authelia@docker,hsts@docker"
     - "traefik.http.routers.nextcloud-secure.rule=Host(`cloud.{{ pinanas.domain }}`)"
     - "traefik.http.routers.nextcloud-secure.service=nextcloud-secure"
     - "traefik.http.routers.nextcloud-secure.tls=true"
@@ -67,7 +67,6 @@ nextcloud:
     - "traefik.http.middlewares.hsts.headers.stsincludesubdomains=false"
     - "traefik.http.middlewares.hsts.headers.stspreload=true"
     - "traefik.http.middlewares.hsts.headers.stsseconds=31536000"
-    - "traefik.http.routers.nextcloud-secure.middlewares=hsts"
   volumes:
     - ./nextcloud/data/crontabs:/config/crontabs
     - ./nextcloud/data/generated-config:/config/www/nextcloud/config
