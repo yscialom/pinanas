@@ -38,7 +38,6 @@ immich-server:
     - "traefik.http.services.immich.loadbalancer.server.port=2283"
   volumes:
     - /etc/localtime:/etc/localtime:ro
-    - ./immich/custom-cont-init.d:/custom-cont-init.d:ro
     - ./immich/config:/config
     - ./media/photos:/mnt/photos:ro
     - ./immich/data/upload:/usr/src/app/upload
