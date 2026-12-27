@@ -48,6 +48,7 @@ function test_oidc () {
         | jq -r '.[] | select(.identifier=="Authelia") .discoveryEndpoint' \
         || true )
     test_field "url" "openid connect" "${actual_discovery_endpoint}" "${expected_discovery_endpoint}"
+    web_expect "${expected_discovery_endpoint}" -c 200
 }
 
 function test_cron () {
