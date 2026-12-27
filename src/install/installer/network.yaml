@@ -1,0 +1,28 @@
+---
+  # Set pinanas_subnet, the subnet of the docker network shared by the reverse proxy and the services behind it:
+  # - if the network already exists, its current subnet;
+  # - otherwise, a free one: docker picks it when creating a temporary network.
+  - name: look for the existing pinanas network
+    command: "docker network inspect {{ internal.install.path | basename }}_pinanas"
+    register: existing_network
+    changed_when: false
+    failed_when: existing_network.rc != 0 and existing_network.stderr is not search('not found|No such network')
+  - name: ask docker for a free subnet
+    when: existing_network.rc != 0
+    vars:
+      probe: "{{ internal.install.path | basename }}_subnet-probe"
+    block:
+    - name: create a temporary network
+      command: "docker network create {{ probe }}"
+      changed_when: false
+    - name: read its subnet
+      command: "docker network inspect {{ probe }}"
+      register: probe_network
+      changed_when: false
+    always:
+    - name: remove the temporary network
+      command: "docker network rm {{ probe }}"
+      changed_when: false
+  - name: set the subnet of the pinanas network
+    set_fact:
+      pinanas_subnet: "{{ ((existing_network if existing_network.rc == 0 else probe_network).stdout | from_json)[0].IPAM.Config[0].Subnet }}"

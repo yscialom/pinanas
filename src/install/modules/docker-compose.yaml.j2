@@ -3,6 +3,9 @@
 ---
 networks:
   pinanas:
+    ipam:
+      config:
+        - subnet: "{{ pinanas_subnet }}"
   nextcloud:
   immich:
 
