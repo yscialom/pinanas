@@ -90,7 +90,7 @@ immich-database:
   volumes:
     - ./immich/data/pgsql:/var/lib/postgresql/data
   healthcheck:
-    start_period: 60s
+    start_period: 300s
   restart: unless-stopped
 
 immich-redis:
