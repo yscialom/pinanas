@@ -109,8 +109,8 @@ session:
   remember_me: 1M
   cookies:
     - domain: {{ pinanas.domain }}
-      authelia_url: "https://auth.{{ pinanas.domain }}:{{ pinanas.ports.https }}/"
-      default_redirection_url: "https://apps.{{ pinanas.domain }}:{{ pinanas.ports.https }}/"
+      authelia_url: "https://auth.{{ pinanas.domain }}{{ ":" ~ pinanas.ports.https if pinanas.ports.https != 443 else "" }}/"
+      default_redirection_url: "https://apps.{{ pinanas.domain }}{{ ":" ~ pinanas.ports.https if pinanas.ports.https != 443 else "" }}/"
 
 regulation:
   max_retries: 5
