@@ -16,7 +16,7 @@ PiNanas will need a linux-based host, with:
 
 During installation or operation, PiNanas requires:
 - GNU utils
-- docker and docker-compose
+- docker and its compose plugin (`docker compose`)
 - a wildcard (sub)domain name (e.g. `*.home.example.com`); read
 [How to get a domain name?](get-a-domain-name.md "docs/get-a-domain-name.md") for more information.
 
@@ -72,6 +72,16 @@ sudo mkdir -p /opt/pinanas
 sudo chown pinanas:pinanas /opt/pinanas
 ```
 
+### Storing data on other disks
+Directories in the installation directory can be symbolic links to directories stored elsewhere, for instance on another
+disk:
+```bash
+ln -s /mnt/disk/media /opt/pinanas/media
+```
+- The target must exist and be owned by the user running the installation.
+- Link the whole `media` directory, not its content: links _inside_ a directory used by a service (e.g. `media/movies`)
+  are broken from this service's point of view.
+
 
 Settings
 --------
@@ -105,27 +115,29 @@ Ideally, `settings.yaml` is built upon deployment and secrets are kept by a dedi
 Install
 -------
 
-From your installation directory, run `src/installer/install.sh`:
+From your installation directory, run `src/install/installer.sh`:
 ```bash
 cd /opt/pinanas
-/path/to/pinanas/src/installer/install.sh
+/path/to/pinanas/src/install/installer.sh
 ```
 If you made important changes to `settings.yaml` and want to regenerate PiNanas, run with `--force`:
 ```bash
 cd /opt/pinanas
-/path/to/pinanas/src/installer/install.sh --force
+/path/to/pinanas/src/install/installer.sh --force
 ```
 
 Your installation is now complete.
+
+Upgrading an installation running Immich v2? Read [Upgrading Immich](UPGRADE-immich.md) first.
 
 
 Start
 -----
 
-From your installation directory, run `docker-compose up -d`:
+From your installation directory, run `docker compose up -d`:
 ```bash
 cd /opt/pinanas
-docker-compose up -d
+docker compose up -d
 ```
 
 ### First Start

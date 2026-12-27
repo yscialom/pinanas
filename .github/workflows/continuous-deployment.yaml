@@ -1,5 +1,8 @@
 name: Continuous Deployment
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch: ~
   push:
@@ -104,12 +107,14 @@ jobs:
         uses: actions/checkout@v3
         with:
           ref: ${{ needs.check-deploy-command.outputs.branch }}
+          fetch-depth: 0 # tags are needed by 'git describe'
+          persist-credentials: false # .git is copied to the UAT machine
 
       - name: Recreate directories
         run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "mkdir -p ~/pinanas-src ~/pinanas"
 
       - name: Deploy to PiNanas UAT
-        run: scp -P ${{ secrets.SSH_PORT }} -r * ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/pinanas-src/.
+        run: scp -P ${{ secrets.SSH_PORT }} -r . ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/pinanas-src/.
 
 
   install:
@@ -172,7 +177,7 @@ jobs:
         run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose pull"
 
       - name: Start
-        run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose up -d --wait"
+        run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose up -d dhcpd ; docker compose up -d --scale dhcpd=0 --wait"
 
       - name: Import Let's Encrypt stagging root CA
         run: |
@@ -192,7 +197,7 @@ jobs:
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose rm --stop --force immich-server"
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && yq -iy '.services.\"immich-server\".environment += [\"NODE_EXTRA_CA_CERTS=/config/letsencrypt-stg-root-x1.pem\"]' docker-compose.yaml"
           echo "OK"
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose up -d --wait"
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose up -d dhcpd ; docker compose up -d --scale dhcpd=0 --wait"
 
       - name: Distclean
         run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && ./distclean.sh"

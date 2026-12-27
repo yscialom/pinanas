@@ -1,5 +1,8 @@
 name: Continuous Integration
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch: ~
   pull_request: ~
@@ -36,6 +39,8 @@ jobs:
 
       - name: Clone
         uses: actions/checkout@v3
+        with:
+          fetch-depth: 0 # tags are needed by 'git describe'
 
       - name: Configure
         env:
@@ -49,7 +54,10 @@ jobs:
           settings_pinanas_network_smtp_sender: "${{ secrets.settings_pinanas_network_smtp_sender }}"
           settings_pinanas_network_smtp_username: "${{ secrets.settings_pinanas_network_smtp_username }}"
         run: |
-          mkdir dist
+          git init dist # detach dist from the sources repository, as in a real installation
+          mkdir -p dist/immich/data external/media external/upload
+          ln -s "${PWD}/external/media" dist/media               # absolute symlink
+          ln -s ../../../external/upload dist/immich/data/upload # relative symlink
           envsubst <test/settings.yaml.d/ci.yaml >dist/settings.yaml
 
       - name: Cache pip wheels
@@ -62,6 +70,9 @@ jobs:
         run: |
           export DOCKER_BUILDKIT=1
           cd dist && ../src/install/installer.sh
+
+      - name: Test VERSION file
+        run: test/test-version.sh dist
 
       - name: Start
         run: |
@@ -76,6 +87,9 @@ jobs:
 
       - name: Test Nextcloud
         run: test/test-nextcloud-install.sh dist
+
+      - name: Test Immich
+        run: test/test-immich.sh dist
 
       - name: Test settings.yaml validator
         run: test/test-settings-validator.sh dist

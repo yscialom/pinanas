@@ -75,6 +75,7 @@ prepare () {
   - name: combine default + custom
     set_fact:
       pinanas: "{{ pinanas_defaults | combine(pinanas, recursive=True) }}"
+  - include_tasks: /pinanas/src/install/installer/network.yaml
   - name: ensure application directories exist
     file:
       path: "/pinanas/dist/{{ item[0] }}/{{ item[1] }}"
@@ -195,8 +196,8 @@ uninstall () {
 #!/bin/bash
 [[ -x ./distclean.sh ]] && ./distclean.sh
 trap "rm .images" EXIT
-docker-compose images -q >.images
-docker-compose down
+docker compose images -q >.images
+docker compose down || exit 1 # keep the configuration of running services
 xargs docker image rm <.images
 rm -rf -- docker-compose.yaml */config
 rm -- \$0

@@ -3,8 +3,17 @@
 ---
 networks:
   pinanas:
+    ipam:
+      config:
+        - subnet: "{{ docker_subnets.pinanas }}"
   nextcloud:
+    ipam:
+      config:
+        - subnet: "{{ docker_subnets.nextcloud }}"
   immich:
+    ipam:
+      config:
+        - subnet: "{{ docker_subnets.immich }}"
 
 services:
 
@@ -64,7 +73,7 @@ services:
 
   ## === TRAEFIK ===
   traefik:
-    image: traefik:v2.10
+    image: traefik:v2.11
     container_name: traefik
     depends_on:
       - dhcpd
