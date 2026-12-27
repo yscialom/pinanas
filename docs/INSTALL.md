@@ -128,6 +128,8 @@ cd /opt/pinanas
 
 Your installation is now complete.
 
+Upgrading an installation running Immich v2? Read [Upgrading Immich](UPGRADE-immich.md) first.
+
 
 Start
 -----
