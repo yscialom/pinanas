@@ -16,7 +16,7 @@ Prerequisites
 - Free space for a second copy of the database, on the filesystem holding `immich/data/pgsql`. The upgrade keeps the
   old database next to the new one.
 - Free space for the new machine learning models, on the filesystem holding `immich/data/model-cache`. They are
-  downloaded next to the old ones and can take 2 GB or more.
+  downloaded again and can take 2 GB or more. The old ones are deleted during the procedure.
 - Free space for the new Docker images.
 
 Check them with:
@@ -52,13 +52,18 @@ sudo cp -a immich/data/redis /mnt/disk/immich-redis-v2
 ```
 
 
-Free some space (optional)
---------------------------
+Clear the machine learning models
+---------------------------------
 
-If the filesystem of your installation directory is short on space, move the machine learning models to another disk and
-leave a symbolic link behind:
+`immich/data/model-cache` only holds downloaded models. Immich v4 downloads the ones it needs, the old ones can go:
 ```bash
-sudo mv immich/data/model-cache /mnt/disk/immich-model-cache
+sudo find immich/data/model-cache/ -mindepth 1 -delete
+```
+
+If the filesystem of your installation directory is still short on space, store the models on another disk:
+```bash
+rmdir immich/data/model-cache
+mkdir /mnt/disk/immich-model-cache
 ln -s /mnt/disk/immich-model-cache immich/data/model-cache
 ```
 The target must be owned by the user running the installation, see
@@ -190,8 +195,6 @@ After a few days of normal use, remove the old copies:
 sudo rm -rf immich/data/pgsql/14.bak /mnt/disk/immich-pgsql-v2 /mnt/disk/immich-redis-v2 upgrade-backup
 rm /mnt/disk/immich-v2.sql.gz
 ```
-The models used by v2.1.0 only can also be deleted from `immich/data/model-cache`. Keep the ones named in
-`immich/config/settings.json`.
 
 
 Rollback
@@ -218,6 +221,8 @@ sudo mv immich/data/redis /mnt/disk/immich-redis-v4
 sudo cp -a /mnt/disk/immich-redis-v2 immich/data/redis
 docker compose up -d
 ```
+Immich v2 downloads its machine learning models again, which requires an internet access.
+
 Once everything works, delete `/mnt/disk/immich-pgsql-v4` and `/mnt/disk/immich-redis-v4`.
 
 If you lost the copy of the database, `immich/data/pgsql/14.bak` can replace it, as long as it contains a `PG_VERSION`
