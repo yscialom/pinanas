@@ -3,9 +3,9 @@ FROM python:3.13-alpine
 ARG PUID
 ARG PGID
 
-ENV PINANAS_SRC  /pinanas/src
-ENV PINANAS_DIST /pinanas/dist
-ENV PINANAS_VENV /pinanas/venv
+ENV PINANAS_SRC=/pinanas/src
+ENV PINANAS_DIST=/pinanas/dist
+ENV PINANAS_VENV=/pinanas/venv
 
 # Install dependencies
 RUN apk add --no-cache \
