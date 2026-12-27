@@ -3,8 +3,17 @@
 ---
 networks:
   pinanas:
+    ipam:
+      config:
+        - subnet: "{{ docker_subnets.pinanas }}"
   nextcloud:
+    ipam:
+      config:
+        - subnet: "{{ docker_subnets.nextcloud }}"
   immich:
+    ipam:
+      config:
+        - subnet: "{{ docker_subnets.immich }}"
 
 services:
 

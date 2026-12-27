@@ -75,6 +75,7 @@ prepare () {
   - name: combine default + custom
     set_fact:
       pinanas: "{{ pinanas_defaults | combine(pinanas, recursive=True) }}"
+  - include_tasks: /pinanas/src/install/installer/network.yaml
   - name: ensure application directories exist
     file:
       path: "/pinanas/dist/{{ item[0] }}/{{ item[1] }}"
