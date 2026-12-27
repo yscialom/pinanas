@@ -195,8 +195,8 @@ uninstall () {
 #!/bin/bash
 [[ -x ./distclean.sh ]] && ./distclean.sh
 trap "rm .images" EXIT
-docker-compose images -q >.images
-docker-compose down
+docker compose images -q >.images
+docker compose down || exit 1 # keep the configuration of running services
 xargs docker image rm <.images
 rm -rf -- docker-compose.yaml */config
 rm -- \$0

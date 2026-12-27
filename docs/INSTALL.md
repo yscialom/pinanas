@@ -16,7 +16,7 @@ PiNanas will need a linux-based host, with:
 
 During installation or operation, PiNanas requires:
 - GNU utils
-- docker and docker-compose
+- docker and its compose plugin (`docker compose`)
 - a wildcard (sub)domain name (e.g. `*.home.example.com`); read
 [How to get a domain name?](get-a-domain-name.md "docs/get-a-domain-name.md") for more information.
 
@@ -115,15 +115,15 @@ Ideally, `settings.yaml` is built upon deployment and secrets are kept by a dedi
 Install
 -------
 
-From your installation directory, run `src/installer/install.sh`:
+From your installation directory, run `src/install/installer.sh`:
 ```bash
 cd /opt/pinanas
-/path/to/pinanas/src/installer/install.sh
+/path/to/pinanas/src/install/installer.sh
 ```
 If you made important changes to `settings.yaml` and want to regenerate PiNanas, run with `--force`:
 ```bash
 cd /opt/pinanas
-/path/to/pinanas/src/installer/install.sh --force
+/path/to/pinanas/src/install/installer.sh --force
 ```
 
 Your installation is now complete.
@@ -132,10 +132,10 @@ Your installation is now complete.
 Start
 -----
 
-From your installation directory, run `docker-compose up -d`:
+From your installation directory, run `docker compose up -d`:
 ```bash
 cd /opt/pinanas
-docker-compose up -d
+docker compose up -d
 ```
 
 ### First Start
