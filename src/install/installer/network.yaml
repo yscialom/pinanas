@@ -1,28 +1,36 @@
 ---
-  # Set pinanas_subnet, the subnet of the docker network shared by the reverse proxy and the services behind it:
+  # Set docker_subnets, the subnet of each docker network of PiNanas:
   # - if the network already exists, its current subnet;
   # - otherwise, a free one: docker picks it when creating a temporary network.
-  - name: look for the existing pinanas network
-    command: "docker network inspect {{ internal.install.path | basename }}_pinanas"
-    register: existing_network
+  # All of them must be set: docker could give the subnet chosen for one network to another one, created before it.
+  - name: look for existing networks
+    command: "docker network inspect {{ internal.install.path | basename }}_{{ item }}"
+    loop: ['pinanas', 'nextcloud', 'immich']
+    register: existing_networks
     changed_when: false
-    failed_when: existing_network.rc != 0 and existing_network.stderr is not search('not found|No such network')
-  - name: ask docker for a free subnet
-    when: existing_network.rc != 0
+    failed_when: existing_networks.rc != 0 and existing_networks.stderr is not search('not found|No such network')
+  - name: ask docker for free subnets
     vars:
+      missing_networks: "{{ existing_networks.results | rejectattr('rc', 'equalto', 0) | map(attribute='item') | list }}"
       probe: "{{ internal.install.path | basename }}_subnet-probe"
     block:
-    - name: create a temporary network
-      command: "docker network create {{ probe }}"
+    - name: create temporary networks # all at once, to get distinct subnets
+      command: "docker network create {{ probe }}-{{ item }}"
+      loop: "{{ missing_networks }}"
       changed_when: false
-    - name: read its subnet
-      command: "docker network inspect {{ probe }}"
-      register: probe_network
+    - name: read their subnets
+      command: "docker network inspect {{ probe }}-{{ item }}"
+      loop: "{{ missing_networks }}"
+      register: temporary_networks
       changed_when: false
     always:
-    - name: remove the temporary network
-      command: "docker network rm {{ probe }}"
+    - name: remove temporary networks
+      command: "docker network rm --force {{ probe }}-{{ item }}"
+      loop: "{{ missing_networks }}"
       changed_when: false
-  - name: set the subnet of the pinanas network
+  - name: set the subnets
     set_fact:
-      pinanas_subnet: "{{ ((existing_network if existing_network.rc == 0 else probe_network).stdout | from_json)[0].IPAM.Config[0].Subnet }}"
+      docker_subnets: "{{ docker_subnets | default({}) | combine({item.item: (item.stdout | from_json)[0].IPAM.Config[0].Subnet}) }}"
+    loop: "{{ (existing_networks.results + temporary_networks.results) | selectattr('rc', 'equalto', 0) | list }}"
+    loop_control:
+      label: "{{ item.item }}"
