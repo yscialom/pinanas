@@ -88,6 +88,13 @@ prepare () {
       state: directory
       mode: 0750
     loop: ['authelia', 'fail2ban', 'nextcloud', 'traefik']
+  - name: ensure log files watched by fail2ban exist
+    copy:
+      content: ""
+      dest: "/pinanas/dist/logs/{{ item }}"
+      mode: 0640
+      force: no # never touch an existing log
+    loop: ['authelia/authelia.log', 'nextcloud/nextcloud.log', 'traefik/access.log']
   - name: ensure media directories exist
     file:
       path: "/pinanas/dist/media/{{ item }}"
