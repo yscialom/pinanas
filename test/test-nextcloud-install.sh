@@ -69,9 +69,14 @@ function test_cli_url () {
     test_field "overwrite.cli.url" "occ config:system:get" "$(occ config:system:get overwrite.cli.url)" "https://${nextcloud%:443}"
 }
 
+function test_mimetypes () {
+    test_field "mimetype migrations" "occ setupchecks" "$(occ setupchecks | grep -c '✓ Mimetype migrations available')" 1
+}
+
 test_install
 test_nextcloud_api
 test_oidc
 test_cron
 test_trusted_proxies
 test_cli_url
+test_mimetypes
