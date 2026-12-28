@@ -6,5 +6,6 @@ $CONFIG = [
   'trusted_domains' => [
     0 => 'cloud.{{ pinanas.domain }}',
   ],
+  'overwrite.cli.url' => 'https://cloud.{{ pinanas.domain }}{{ ":" ~ pinanas.ports.https if pinanas.ports.https != 443 else "" }}',
 ];
 ?>
