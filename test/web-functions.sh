@@ -68,7 +68,6 @@ function web_expect () {
 }
 
 function api_expect () {
-    info "$0 $*"
     local url="${1}"
     shift
 
@@ -83,6 +82,9 @@ function api_expect () {
         *) error "Unknown option ${opt}." ; exit 1 ;;
         esac
     done
+
+    # log an explicit list of fields only: options may hold credentials
+    info "$0 GET ${url}${expected_length:+ length=${expected_length}}${query:+ query=${query}}"
 
     # request
     response=$(mktemp)
