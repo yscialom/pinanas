@@ -98,6 +98,12 @@ jobs:
           cd dist
           timeout 240 docker compose up -d --wait
 
+      - name: Diagnose containers
+        if: failure()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: test/diagnose-containers.sh dist
+
       - name: Test dhcpd configuration file
         run: test/test-dhcpd.sh dist
 
