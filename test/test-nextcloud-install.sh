@@ -59,7 +59,29 @@ function test_cron () {
     test_field "cron:files:scan" "crontab -l" $(croncount "files:scan --all") 1
 }
 
+function test_trusted_proxies () {
+    local network="$(docker inspect nextcloud --format '{{index .Config.Labels "traefik.docker.network"}}')"
+    local subnet="$(docker network inspect "${network}" --format '{{(index .IPAM.Config 0).Subnet}}')"
+    test_field "trusted_proxies" "occ config:system:get" "$(occ config:system:get trusted_proxies)" "${subnet}"
+}
+
+function test_cli_url () {
+    test_field "overwrite.cli.url" "occ config:system:get" "$(occ config:system:get overwrite.cli.url)" "https://${nextcloud%:443}"
+}
+
+function test_mimetypes () {
+    test_field "mimetype migrations" "occ setupchecks" "$(occ setupchecks | grep -c '✓ Mimetype migrations available')" 1
+}
+
+function test_nginx_timeout () {
+    test_field "fastcgi_read_timeout" "nginx -T" "$(cmd 0 nginx -T 2>/dev/null | sed -n 's/^ *fastcgi_read_timeout *\(.*\);$/\1/p')" "600s"
+}
+
 test_install
 test_nextcloud_api
 test_oidc
 test_cron
+test_trusted_proxies
+test_cli_url
+test_mimetypes
+test_nginx_timeout
