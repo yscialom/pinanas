@@ -32,7 +32,15 @@ jobs:
           sudo systemctl force-reload systemd-resolved
           sudo rm /etc/resolv.conf
           sudo ln -s ../run/systemd/resolve/resolv.conf /etc/resolv.conf
-          sudo resolvectl dns eth0 8.8.8.8 8.8.4.4
+          # the interface name depends on the runner's host (eth0 on Azure, not on AWS)
+          interfaces="$(ip -o route show default | awk '{ for (i = 1; i < NF; i++) if ($i == "dev") print $(i + 1) }' | sort -u)"
+          if [ -z "${interfaces}" ]; then
+              echo "::error::No default route: cannot find the network interface to set the DNS servers on."
+              exit 1
+          fi
+          for interface in ${interfaces}; do
+              sudo resolvectl dns "${interface}" 8.8.8.8 8.8.4.4
+          done
 
       - name: "Prepare test environment: download Let's Encrypt's staging root certificate"
         run: curl -o /tmp/letsencrypt-stg-root-x1.pem 'https://letsencrypt.org/certs/staging/letsencrypt-stg-root-x1.pem'
