@@ -73,6 +73,10 @@ function test_mimetypes () {
     test_field "mimetype migrations" "occ setupchecks" "$(occ setupchecks | grep -c '✓ Mimetype migrations available')" 1
 }
 
+function test_nginx_timeout () {
+    test_field "fastcgi_read_timeout" "nginx -T" "$(cmd 0 nginx -T 2>/dev/null | sed -n 's/^ *fastcgi_read_timeout *\(.*\);$/\1/p')" "600s"
+}
+
 test_install
 test_nextcloud_api
 test_oidc
@@ -80,3 +84,4 @@ test_cron
 test_trusted_proxies
 test_cli_url
 test_mimetypes
+test_nginx_timeout
