@@ -10,9 +10,10 @@ traefik_http="traefik-dashboard.${pinanas_domain}${http_port}"
 traefik_https="traefik-dashboard.${pinanas_domain}${https_port}"
 
 # setup external services
-trap "docker stop pinanas-ci-ext-services && docker rmi httpd:2-alpine" EXIT
+# a failed cleanup must not replace the exit status of the test
+trap 'docker rm --force pinanas-ci-ext-services || warn "Cannot remove pinanas-ci-ext-services."' EXIT
 docker run \
-  -d --rm --name pinanas-ci-ext-services \
+  -d --name pinanas-ci-ext-services \
   --network "$(basename ${DIST_DIR})_pinanas" \
   -l "traefik.enable=true" \
   -l "traefik.http.services.ext1.loadbalancer.server.port=80" \
