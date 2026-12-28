@@ -18,7 +18,9 @@ on:
 concurrency:
   group: >-
     ${{ (github.event_name != 'issue_comment'
-    || (contains(github.event.comment.body, '/deploy') && github.event.comment.user.login == github.repository_owner))
+    || (github.event.issue.pull_request
+    && github.event.comment.body == '/deploy'
+    && github.event.comment.user.login == github.repository_owner))
     && 'uat-deployment' || github.run_id }}
   cancel-in-progress: false
   queue: max
