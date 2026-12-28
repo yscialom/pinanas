@@ -91,5 +91,8 @@ jobs:
       - name: Test Immich
         run: test/test-immich.sh dist
 
+      - name: Test Heimdall
+        run: test/test-heimdall.sh dist
+
       - name: Test settings.yaml validator
         run: test/test-settings-validator.sh dist

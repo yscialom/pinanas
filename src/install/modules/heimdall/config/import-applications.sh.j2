@@ -1,0 +1,67 @@
+#!/bin/bash
+#
+# Fill Heimdall with the applications of PiNanas. Run at each start of the container, before Heimdall itself.
+# Do nothing if Heimdall already has (or had) applications: they belong to the user.
+##
+
+s6-setuidgid abc php <<'PHP'
+<?php
+use App\Application;
+use App\Item;
+use App\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+
+function heimdall_application (string $appid): Application
+{
+    Application::getApp($appid); // download its code
+    $app = Application::find($appid);
+    if ($app === null || !file_exists(app_path('SupportedApps/' . className($app->name)))) {
+        throw new Exception("cannot download application {$appid}");
+    }
+    $icon = Http::timeout(15)->get(config('app.appsource') . $app->icon)->throw()->body();
+    Storage::disk('public')->put($app->icon, $icon);
+    return $app;
+}
+
+try {
+    // Start Heimdall's framework; it also creates its database if needed
+    require '/app/www/vendor/autoload.php';
+    $heimdall = require '/app/www/bootstrap/app.php';
+    $heimdall->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+    // Without the global scopes: applications of all users, including deleted ones
+    if (Item::withoutGlobalScopes()->where('type', 0)->exists()) {
+        exit(0);
+    }
+
+    $tiles = json_decode(file_get_contents('/pinanas/applications.json'), true, 512, JSON_THROW_ON_ERROR);
+
+    // All or nothing: in case of failure, try again at next start
+    DB::transaction(function () use ($tiles) {
+        foreach ($tiles as $order => $tile) {
+            $app = isset($tile['appid']) ? heimdall_application($tile['appid']) : null;
+            $item = Item::create([
+                'title' => $tile['title'],
+                'colour' => $tile['colour'],
+                'url' => $tile['url'],
+                'pinned' => 1,
+                'order' => $order,
+                'type' => 0,
+                'user_id' => User::first()->id,
+                'description' => isset($tile['config']) ? json_encode($tile['config']) : null,
+                'appid' => $app?->appid,
+                'class' => $app ? Application::classFromName($app->name) : null,
+                'icon' => $app?->icon,
+                'appdescription' => $app ? Application::single($app->appid)->description : null,
+            ]);
+            $item->parents()->sync([0]); // 0: home dashboard
+        }
+    });
+    echo 'PiNanas: ' . count($tiles) . " applications added to Heimdall.\n";
+} catch (Throwable $e) {
+    echo "PiNanas: cannot add applications to Heimdall: {$e->getMessage()}\n";
+    exit(1);
+}
+PHP
