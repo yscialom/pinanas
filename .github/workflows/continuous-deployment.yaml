@@ -12,6 +12,17 @@ on:
   issue_comment:
     types: [created]
 
+# There is a single UAT machine: deploy one run at a time, in order, without
+# interrupting the running one. Comments which do not deploy get their own group,
+# so that they neither wait nor take a place in the queue.
+concurrency:
+  group: >-
+    ${{ (github.event_name != 'issue_comment'
+    || (contains(github.event.comment.body, '/deploy') && github.event.comment.user.login == github.repository_owner))
+    && 'uat-deployment' || github.run_id }}
+  cancel-in-progress: false
+  queue: max
+
 
 jobs:
   check-deploy-command:
