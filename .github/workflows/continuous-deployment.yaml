@@ -60,7 +60,9 @@ jobs:
     if: needs.check-deploy-command.outputs.proceed == 'true'
     steps:
       - name: Adding Known Hosts
-        run: mkdir -p ~/.ssh && ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts || { echo "::error::UAT unreachable"; exit 1; }
 
       - name: Install SSH Key
         uses: shimataro/ssh-key-action@v2
