@@ -1,7 +1,7 @@
 <?php
 $CONFIG = [
   'trusted_proxies' => [
-    0 => 'traefik',
+    0 => '{{ docker_subnets.pinanas }}',
   ],
   'trusted_domains' => [
     0 => 'cloud.{{ pinanas.domain }}',

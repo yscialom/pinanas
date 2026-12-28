@@ -59,7 +59,14 @@ function test_cron () {
     test_field "cron:files:scan" "crontab -l" $(croncount "files:scan --all") 1
 }
 
+function test_trusted_proxies () {
+    local network="$(docker inspect nextcloud --format '{{index .Config.Labels "traefik.docker.network"}}')"
+    local subnet="$(docker network inspect "${network}" --format '{{(index .IPAM.Config 0).Subnet}}')"
+    test_field "trusted_proxies" "occ config:system:get" "$(occ config:system:get trusted_proxies)" "${subnet}"
+}
+
 test_install
 test_nextcloud_api
 test_oidc
 test_cron
+test_trusted_proxies
