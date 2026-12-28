@@ -48,10 +48,11 @@ function web_expect () {
 
     # request
     response=$(mktemp)
-    curl_ --silent --output /dev/null --write-out '%{json}' "${url}" >${response}
+    local status=0
+    curl_ --silent --output /dev/null --write-out '%{json}' "${url}" >${response} || status=$?
 
     # check curl status
-    test_field exit_status "${url}" $? 0 ${silent} || return
+    test_field exit_status "${url}" ${status} 0 ${silent} || return
 
     # check response
     if [[ -n ${expected_http_code} ]] ; then
@@ -85,10 +86,11 @@ function api_expect () {
 
     # request
     response=$(mktemp)
-    curl_ ${user} --silent --header "Accept: application/json" "${headers[@]}" "${url}" >${response}
+    local status=0
+    curl_ ${user} --silent --header "Accept: application/json" "${headers[@]}" "${url}" >${response} || status=$?
 
     # check curl status
-    test_field exit_status "${url}" $? 0 || return
+    test_field exit_status "${url}" ${status} 0 || return
 
     # check length
     if [[ -n ${expected_length} ]] ; then
@@ -116,6 +118,14 @@ function html_expect () {
         esac
     done
 
-    # request & search
-    curl_ --silent --location "${url}" | grep -Eq "${regex}"
+    # request
+    response=$(mktemp)
+    local status=0
+    curl_ --silent --location "${url}" >${response} || status=$?
+
+    # search
+    if ! grep -Eq "${regex}" ${response} ; then
+        error "'${url}': body does not match '${regex}' (curl exit status: ${status})."
+        return 1
+    fi
 }
