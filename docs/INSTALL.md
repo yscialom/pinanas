@@ -153,8 +153,14 @@ monitoring tool will help you follow hardware and software resources consumption
 ### Setting up your personnal dashboard
 
 Heimdall has been selected as PiNanas dashboard. It is a simple and great page to access and quicky check the status
-of all of PiNanas services. Go to `https://apps.home.example.com` (replace `home.example.com` with your actual domain)
-and click the ![Haimdall Application List button](res/heimdall-application-list.png) button and add your applications. You can find their urls on Traefik dashboard (`https://traefik-dashboard.home.example.com`).
+of all of PiNanas services. Go to `https://apps.home.example.com` (replace `home.example.com` with your actual domain):
+PiNanas applications and your external services are already there. They are added at the first start only, so you can
+freely edit, move or remove them.
+
+Traefik and Netdata tiles display statistics. AdGuard Home, Nextcloud, Immich and Jellyfin can too, but they require
+credentials: click the ![Heimdall Application List button](res/heimdall-application-list.png) button, edit the
+application, enable its configuration and fill in its credentials. Prefer dedicated credentials with limited rights:
+every user of PiNanas can access Heimdall.
 
 ### Sign in with Authelia
 

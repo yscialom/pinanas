@@ -27,6 +27,8 @@ heimdall:
     - "traefik.http.services.heimdall.loadbalancer.server.port=80"
   volumes:
     - ./heimdall/data:/config/www
+    - ./heimdall/config/applications.json:/pinanas/applications.json:ro
+    - ./heimdall/config/import-applications.sh:/custom-cont-init.d/import-applications.sh:ro
   healthcheck:
     test: ["CMD", "curl", "-sL", "http://localhost:80"]
     interval: 10s

@@ -1,0 +1,68 @@
+#jinja2: lstrip_blocks: True, keep_trailing_newline: True
+{#
+  Applications displayed by Heimdall after its first start, imported by import-applications.sh.
+
+  - appid: identifier in Heimdall's list, see <https://apps.heimdall.site/applications>;
+  - config: settings of the applications able to display statistics. Those requiring credentials are disabled: PiNanas
+    does not give any to Heimdall, as all of its users could use them. All the keys known by the application must be
+    set, otherwise Heimdall fails to display its edit form.
+#}
+{% macro url(subdomain) -%}
+  https://{{ subdomain }}.{{ pinanas.domain }}{{ ":" ~ pinanas.ports.https if pinanas.ports.https != 443 else "" }}/
+{%- endmacro %}
+{% set staging = pinanas.acme.stagging | default(false) if pinanas.acme is defined else false %}
+{% set applications = [
+  {
+    "name": "traefik", "title": "Traefik", "colour": "#333", "url": url("traefik-dashboard"),
+    "appid": "a83e2ce54bbef3bef63aa7f02b08dbda7fdae4c5",
+    "config": {
+      "enabled": "1", "override_url": none, "username": none, "password": none, "fields": "E",
+      "ignore_tls": "1" if staging else "0"
+    }
+  },
+  {
+    "name": "duplicati", "title": "Duplicati", "colour": "#333", "url": url("backup"),
+    "appid": "bc99430645db7c79e2901d65598bb8cf91f77b4e",
+    "config": {"enabled": "0", "override_url": "http://backup:8200", "password": none}
+  },
+  {
+    "name": "adguardhome", "title": "AdGuard Home", "colour": "#333", "url": url("adguardhome-dashboard"),
+    "appid": "140902edbcc424c09736af28ab2de604c3bde936",
+    "config": {"enabled": "0", "override_url": "http://adguardhome", "username": none, "password": none}
+  },
+  {
+    "name": "netdata", "title": "Netdata", "colour": "#333", "url": url("resources"),
+    "appid": "810d3926feac8c1bd3957fdac48b6c9475b932d0",
+    "config": {
+      "enabled": "1", "override_url": "http://netdata:19999", "availablestats": ["cpu", "memory_free"]
+    }
+  },
+  {
+    "name": "nextcloud", "title": "Nextcloud", "colour": "#eee", "url": url("cloud"),
+    "appid": "f2baa52d02ca888455ce47823f47bf372d5eecb3",
+    "config": {
+      "enabled": "0", "override_url": none, "username": none, "password": none, "availablestats": ["used", "free"]
+    }
+  },
+  {
+    "name": "immich", "title": "Immich", "colour": "#eee", "url": url("portfolio"),
+    "appid": "101e12b916274de5d628fad717f09c5ca302b5c2",
+    "config": {"enabled": "0", "override_url": "http://immich:2283", "api_key": none}
+  },
+  {
+    "name": "jellyfin", "title": "Jellyfin", "colour": "#eee", "url": url("media"),
+    "appid": "3e0a7f109bd760b9474c78cb652e8c3e82669226",
+    "config": {
+      "enabled": "0", "override_url": "http://jellyfin:8096", "password": none,
+      "availablestats": ["MovieCount", "SeriesCount"]
+    }
+  }
+] | selectattr("name", "in", ["traefik"] + pinanas.applications) | list %}
+{% for service in pinanas.services | default([]) %}
+  {% set _ = applications.append({"title": service.name, "colour": "#eee", "url": url(service.name)}) %}
+{% endfor %}
+{% set _ = applications.append({
+  "title": "Fork us on Github", "colour": "#eee", "url": "https://github.com/yscialom/pinanas",
+  "appid": "64b2b6d12bfe4baae7dad3d018f8cbf6b0e7a044"
+}) %}
+{{ applications | to_nice_json }}
