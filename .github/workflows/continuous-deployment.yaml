@@ -174,7 +174,7 @@ jobs:
           known_hosts: unnecessary
 
       - name: Pull
-        run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose pull"
+        run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && if [[ -f ~/pinanas-src/test/pull-images.sh ]] ; then bash ~/pinanas-src/test/pull-images.sh ; else docker compose pull ; fi"
 
       - name: Start
         run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose up -d dhcpd ; docker compose up -d --scale dhcpd=0 --wait"
