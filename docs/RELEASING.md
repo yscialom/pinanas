@@ -14,6 +14,8 @@ Version names
 Versions follow [Semantic Versioning](https://semver.org/). Each release is also named after a fruit, in alphabetical
 order: 1.0.0 Ananas, 1.1.0 Banana, 1.2.0 Cherry. The next one starts with a D.
 
+Tags used for releases **must** be named `vX.Y.Z` and be annotated tags (`git tag -a`). This applies to hotfixes too.
+
 
 Release
 -------
