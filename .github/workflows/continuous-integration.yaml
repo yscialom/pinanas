@@ -22,6 +22,12 @@ jobs:
   build:
     name: "Build & Test"
     runs-on: ubuntu-latest
+    # All jobs request a certificate for the same domain, through the same DNS-01
+    # record: two jobs running at the same time make each other fail.
+    concurrency:
+      group: pinanas-ci-acme
+      cancel-in-progress: false
+      queue: max
 
     steps:
 
@@ -29,7 +35,13 @@ jobs:
         run: |
           sudo mkdir -p /etc/systemd/resolved.conf.d
           echo -e '[Resolve]\nDNSStubListener=no' | sudo tee -a /etc/systemd/resolved.conf.d/disable-for-pinanas.conf
-          sudo systemctl force-reload systemd-resolved
+          sudo systemctl restart systemd-resolved # a reload may reopen the stub if a DNS query is in flight
+          listeners=$(sudo ss -Hlntup 'sport = :53')
+          if [ -n "$listeners" ]; then
+            echo "::error::Port 53 is still in use"
+            echo "$listeners"
+            exit 1
+          fi
           sudo rm /etc/resolv.conf
           sudo ln -s ../run/systemd/resolve/resolv.conf /etc/resolv.conf
           # the interface name depends on the runner's host (eth0 on Azure, not on AWS)
@@ -91,6 +103,12 @@ jobs:
         run: |
           cd dist
           timeout 240 docker compose up -d --wait
+
+      - name: Diagnose containers
+        if: failure()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: test/diagnose-containers.sh dist
 
       - name: Test dhcpd configuration file
         run: test/test-dhcpd.sh dist
