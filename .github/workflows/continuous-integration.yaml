@@ -36,9 +36,10 @@ jobs:
           sudo mkdir -p /etc/systemd/resolved.conf.d
           echo -e '[Resolve]\nDNSStubListener=no' | sudo tee -a /etc/systemd/resolved.conf.d/disable-for-pinanas.conf
           sudo systemctl restart systemd-resolved # a reload may reopen the stub if a DNS query is in flight
-          listeners=$(sudo ss -Hlntup 'sport = :53')
+          # only look for what prevents from publishing 127.0.0.1:53/udp, see test/docker-compose.ci.yaml
+          listeners=$(sudo ss -Hlnup 'sport = :53 and ( src 127.0.0.1 or src 0.0.0.0 or src [::] )')
           if [ -n "$listeners" ]; then
-            echo "::error::Port 53 is still in use"
+            echo "::error::Port 53/udp is still in use"
             echo "$listeners"
             exit 1
           fi
@@ -90,6 +91,9 @@ jobs:
         run: |
           export DOCKER_BUILDKIT=1
           cd dist && ../src/install/installer.sh
+
+      - name: Publish ports on 127.0.0.1 only
+        run: cp test/docker-compose.ci.yaml dist/docker-compose.override.yaml
 
       - name: Test VERSION file
         run: test/test-version.sh dist

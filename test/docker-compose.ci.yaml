@@ -1,0 +1,13 @@
+# Compose override used by the CI only: publish ports on 127.0.0.1, instead of all addresses.
+#
+# Some GitHub-hosted runners run an egress proxy which holds 127.0.0.100:53/udp ("dns-resolver") and
+# 127.0.0.2:443/tcp ("outbound-proxy"): publishing these ports on all addresses fails there.
+# See <https://github.com/actions/runner-images/issues/15496>.
+#
+# The domain of the CI resolves to 127.0.0.1.
+services:
+  traefik:
+    ports: !override
+      - 127.0.0.1:80:80
+      - 127.0.0.1:443:443
+      - 127.0.0.1:53:53/udp
