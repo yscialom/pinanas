@@ -12,11 +12,30 @@ on:
   issue_comment:
     types: [created]
 
+# There is a single UAT machine: deploy one run at a time, in order, without
+# interrupting the running one. Comments which do not deploy get their own group,
+# so that they neither wait nor take a place in the queue.
+concurrency:
+  group: >-
+    ${{ (github.event_name != 'issue_comment'
+    || (github.event.issue.pull_request
+    && github.event.comment.body == '/deploy'
+    && github.event.comment.user.login == github.repository_owner))
+    && 'uat-deployment' || github.run_id }}
+  cancel-in-progress: false
+  queue: max
+
 
 jobs:
   check-deploy-command:
     name: Check /deploy Command
     runs-on: ubuntu-latest
+    # Comments are untrusted: they are only compared here, never given to a shell.
+    if: >-
+      github.event_name != 'issue_comment'
+      || (github.event.issue.pull_request
+      && github.event.comment.body == '/deploy'
+      && github.event.comment.user.login == github.repository_owner)
     outputs:
       proceed: ${{ steps.check.outputs.proceed }}
       branch: ${{ steps.check.outputs.branch }}
@@ -25,31 +44,23 @@ jobs:
         id: check
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
         run: |
-          echo "Event name: ${{ github.event_name }}"
+          echo "Event name: $GITHUB_EVENT_NAME"
           set -x
-          if [[ "${{ github.event_name }}" == "issue_comment" ]]; then
-            COMMENT='${{ github.event.comment.body }}'
-            AUTHOR='${{ github.event.comment.user.login }}'
-            OWNER='${{ github.repository_owner }}'
-            REPO='${{ github.event.repository.name }}'
-            PR_NUMBER=$(jq --raw-output .issue.number "$GITHUB_EVENT_PATH")
-            if [[ "$COMMENT" == *"/deploy"* ]] && [[ "$AUTHOR" == "$OWNER" ]]; then
-              echo "Authorized deploy command found from $AUTHOR"
-              BRANCH=$(gh pr view $PR_NUMBER --repo "$OWNER/$REPO" --json headRefName -q .headRefName)
-              echo "proceed=true"   >>"$GITHUB_OUTPUT"
-              echo "branch=$BRANCH" >>"$GITHUB_OUTPUT"
-              exit
-            else
-              echo "Deploy command missing or unauthorized author"
-              echo "proceed=false"  >>"$GITHUB_OUTPUT"
-              exit
+          if [[ "$GITHUB_EVENT_NAME" == "issue_comment" ]]; then
+            PR=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json headRefName,isCrossRepository)
+            if [[ "$(jq --raw-output .isCrossRepository <<<"$PR")" != "false" ]]; then
+              echo "::error::/deploy is not supported on pull requests from forks"
+              exit 1
             fi
+            BRANCH=$(jq --raw-output .headRefName <<<"$PR")
           else
             echo "Not an issue_comment event, proceeding"
-            echo "proceed=true"                     >>"$GITHUB_OUTPUT"
-            echo "branch=${GITHUB_REF#refs/heads/}" >>"$GITHUB_OUTPUT"
+            BRANCH="${GITHUB_REF#refs/heads/}"
           fi
+          echo "proceed=true"   >>"$GITHUB_OUTPUT"
+          echo "branch=$BRANCH" >>"$GITHUB_OUTPUT"
 
 
   undeploy:
@@ -60,7 +71,9 @@ jobs:
     if: needs.check-deploy-command.outputs.proceed == 'true'
     steps:
       - name: Adding Known Hosts
-        run: mkdir -p ~/.ssh && ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts || { echo "::error::UAT unreachable"; exit 1; }
 
       - name: Install SSH Key
         uses: shimataro/ssh-key-action@v2
