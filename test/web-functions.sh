@@ -73,6 +73,7 @@ function api_expect () {
 
     # get tests options
     declare -a headers
+    local opt OPTARG OPTIND # see web_expect
     while getopts "u:h:l:q:" opt ; do
         case "${opt}" in
         u) local user="--user ${OPTARG}" ;;
@@ -113,6 +114,7 @@ function html_expect () {
     shift
 
     # get tests options
+    local opt OPTARG OPTIND # see web_expect
     while getopts "r:" opt ; do
         case "${opt}" in
         r) local regex=${OPTARG} ;;
