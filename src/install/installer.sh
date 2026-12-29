@@ -88,7 +88,7 @@ report () {
         cont "On Ubuntu 18.04+ systems, in order to free 53/udp you can disable your local DNS cache server:"
         cont "    sudo mkdir -p /etc/systemd/resolved.conf.d"
         cont "    echo -e '[Resolve]\nDNSStubListener=no' | sudo tee -a /etc/systemd/resolved.conf.d/disable-for-pinanas.conf"
-        cont "    sudo systemctl force-reload systemd-resolved"
+        cont "    sudo systemctl restart systemd-resolved"
         cont "    sudo rm /etc/resolv.conf"
         cont "    sudo ln -s ../run/systemd/resolve/resolv.conf /etc/resolv.conf"
         cont "    sudo resolvectl dns $(route | grep ^default | awk '{print $8}') 8.8.8.8 8.8.4.4"
