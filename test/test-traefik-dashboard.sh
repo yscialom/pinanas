@@ -34,14 +34,16 @@ api_expect "https://${traefik_https}/api/overview" -q '.http.middlewares.total==
 api_expect "https://${traefik_https}/api/overview" -q '.http.routers.total==24'
 api_expect "https://${traefik_https}/api/overview" -q '.udp.routers.total==1'
 api_expect "https://${traefik_https}/api/overview" -q '.udp.services.total==1'
-for entity in .{http,udp,tcp}.{services,middlewares,routers} ; do
+# there are no UDP middlewares in Traefik
+for entity in .{http,tcp}.{services,middlewares,routers} .udp.{services,routers} ; do
     api_expect "https://${traefik_https}/api/overview" -q "${entity}.warnings==0 and ${entity}.errors==0"
 done
 
 # external services
 web_expect "http://ext1.${pinanas_domain}${http_port}" -c 301 -r "https://ext1.${pinanas_domain}${https_port}/"
 html_expect "https://ext1.${pinanas_domain}${https_port}/" -r '<p>It works!</p>'
+# the login page of Authelia sets its title with JavaScript: look for an attribute of its body
 for sid in $(seq 2 4) ; do
     web_expect "http://ext${sid}.${pinanas_domain}${http_port}" -c 301 -r "https://ext${sid}.${pinanas_domain}${https_port}/"
-    html_expect "https://ext${sid}.${pinanas_domain}${https_port}/" -r '<title>Login - Authelia</title>'
+    html_expect "https://ext${sid}.${pinanas_domain}${https_port}/" -r 'data-duoselfenrollment='
 done
