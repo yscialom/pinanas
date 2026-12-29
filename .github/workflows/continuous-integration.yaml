@@ -22,6 +22,12 @@ jobs:
   build:
     name: "Build & Test"
     runs-on: ubuntu-latest
+    # All jobs request a certificate for the same domain, through the same DNS-01
+    # record: two jobs running at the same time make each other fail.
+    concurrency:
+      group: pinanas-ci-acme
+      cancel-in-progress: false
+      queue: max
 
     steps:
 
@@ -97,6 +103,12 @@ jobs:
         run: |
           cd dist
           timeout 240 docker compose up -d --wait
+
+      - name: Diagnose containers
+        if: failure()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: test/diagnose-containers.sh dist
 
       - name: Test dhcpd configuration file
         run: test/test-dhcpd.sh dist

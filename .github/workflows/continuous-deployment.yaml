@@ -12,6 +12,19 @@ on:
   issue_comment:
     types: [created]
 
+# There is a single UAT machine: deploy one run at a time, in order, without
+# interrupting the running one. Comments which do not deploy get their own group,
+# so that they neither wait nor take a place in the queue.
+concurrency:
+  group: >-
+    ${{ (github.event_name != 'issue_comment'
+    || (github.event.issue.pull_request
+    && github.event.comment.body == '/deploy'
+    && github.event.comment.user.login == github.repository_owner))
+    && 'uat-deployment' || github.run_id }}
+  cancel-in-progress: false
+  queue: max
+
 
 jobs:
   check-deploy-command:
@@ -198,6 +211,12 @@ jobs:
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && yq -iy '.services.\"immich-server\".environment += [\"NODE_EXTRA_CA_CERTS=/config/letsencrypt-stg-root-x1.pem\"]' docker-compose.yaml"
           echo "OK"
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose up -d dhcpd ; docker compose up -d --scale dhcpd=0 --wait"
+
+      - name: Diagnose containers
+        if: failure()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "~/pinanas-src/test/diagnose-containers.sh ~/pinanas ~/pinanas-diagnostics"
 
       - name: Distclean
         run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && ./distclean.sh"
