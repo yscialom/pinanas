@@ -38,7 +38,7 @@ jobs:
       && github.event.comment.user.login == github.repository_owner)
     outputs:
       proceed: ${{ steps.check.outputs.proceed }}
-      branch: ${{ steps.check.outputs.branch }}
+      ref: ${{ steps.check.outputs.ref }}
     steps:
       - name: Check dispatch reason
         id: check
@@ -54,13 +54,14 @@ jobs:
               echo "::error::/deploy is not supported on pull requests from forks"
               exit 1
             fi
-            BRANCH=$(jq --raw-output .headRefName <<<"$PR")
+            REF=$(jq --raw-output .headRefName <<<"$PR")
           else
             echo "Not an issue_comment event, proceeding"
-            BRANCH="${GITHUB_REF#refs/heads/}"
+            # Not the branch: it may have moved while this run was queued.
+            REF="$GITHUB_SHA"
           fi
-          echo "proceed=true"   >>"$GITHUB_OUTPUT"
-          echo "branch=$BRANCH" >>"$GITHUB_OUTPUT"
+          echo "proceed=true" >>"$GITHUB_OUTPUT"
+          echo "ref=$REF"     >>"$GITHUB_OUTPUT"
 
 
   undeploy:
@@ -134,7 +135,7 @@ jobs:
       - name: Clone
         uses: actions/checkout@v3
         with:
-          ref: ${{ needs.check-deploy-command.outputs.branch }}
+          ref: ${{ needs.check-deploy-command.outputs.ref }}
           fetch-depth: 0 # tags are needed by 'git describe'
           persist-credentials: false # .git is copied to the UAT machine
 
