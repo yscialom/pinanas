@@ -59,7 +59,7 @@ jobs:
         run: curl -o /tmp/letsencrypt-stg-root-x1.pem 'https://letsencrypt.org/certs/staging/letsencrypt-stg-root-x1.pem'
 
       - name: Clone
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0 # tags are needed by 'git describe'
 
@@ -82,7 +82,7 @@ jobs:
           envsubst <test/settings.yaml.d/ci.yaml >dist/settings.yaml
 
       - name: Cache pip wheels
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         with:
           path: dist/.venv/.pip-cache
           key: pip-${{ hashFiles('src/configure/settings-validator/requirements.txt', 'src/install/installer/requirements.txt') }}
