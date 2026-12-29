@@ -33,7 +33,7 @@ The examples below release 1.3.0; replace `<Name>` with the fruit.
    git switch master
    git pull
    git merge --no-ff release/1.3.0-<name> -m "Release v1.3.0 <Name>"
-   git tag -s v1.3.0 -m "1.3.0 <Name>"
+   git tag -a -s v1.3.0 -m "1.3.0 <Name>"
    git push --atomic origin master v1.3.0
    ```
 5. Bring `master` back into `develop`:
@@ -50,25 +50,38 @@ The examples below release 1.3.0; replace `<Name>` with the fruit.
 Hotfix
 ------
 
-A hotfix fixes the released version without releasing what is on `develop`. It increments the patch number.
+A hotfix fixes a released version without releasing what is on `develop`. It increments the patch number. The latest
+release or an older one can be fixed.
 
 1. Open an issue.
-2. Create the branch `hotfix/x.y.z` from `master`, then open a pull request into `master`.
-3. Once it is merged, tag `master`:
+2. Find the target branch of the fix:
+   - for the latest release, it is `master`;
+   - for an older release, such as 1.1.0 while the latest one is 1.2.0, it is `support/1.1.x`. If it does not exist,
+     create it from the tag, then protect it: `support/` branches **must** be protected.
+     ```bash
+     git fetch origin --tags
+     git push origin 'v1.1.0^{commit}:refs/heads/support/1.1.x'
+     ```
+3. Create the branch `hotfix/x.y.z` from the target branch, then open a pull request into it. CodeQL does not run on
+   pull requests into `support/` branches.
+4. Once it is merged, tag the target branch:
    ```bash
-   git switch master
+   git switch <target>
    git pull
-   git tag -s vx.y.z -m "Hotfix x.y.z"
+   git tag -a -s vx.y.z -m "Hotfix x.y.z"
    git push origin vx.y.z
    ```
-4. Bring `master` back into `develop`:
-   ```bash
-   git switch develop
-   git pull
-   git merge --no-ff master -m "Merge branch 'master' into develop"
-   git push origin develop
-   ```
-5. [Publish the GitHub release](#github-release), titled `Hotfix x.y.z`.
+5. Bring the fix into `develop`:
+   - from `master`, merge it:
+     ```bash
+     git switch develop
+     git pull
+     git merge --no-ff master -m "Merge branch 'master' into develop"
+     git push origin develop
+     ```
+   - from a `support/` branch, only if the fix is relevant there: open a pull request into `develop` which cherry-picks
+     it. Do not merge the `support/` branch.
+6. [Publish the GitHub release](#github-release), titled `Hotfix x.y.z`. For an older release, add `--latest=false`.
 
 
 GitHub release

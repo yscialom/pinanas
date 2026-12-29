@@ -38,7 +38,7 @@ Labels and milestones are set by the maintainers:
 - An issue **must** have a `type:` label and a `status:` label (`status:analysis`, `status:todo` or `status:wontdo`).
 - The `complexity:` label (`XS` to `XL`) **must** only be set when the issue moves from `status:analysis` to
   `status:todo`.
-- An issue **must** have the milestone of the version it targets (`PiNanas X.Y.Z`).
+- An issue **should** have the milestone of the version it targets (`PiNanas X.Y.Z`).
 
 
 Set up your environment
@@ -69,6 +69,7 @@ Branches
 --------
 
 - A branch **must** start from `develop`. `master` only receives [releases and hotfixes](RELEASING.md).
+  [Hotfixes](RELEASING.md#hotfix) are the exception: they start from the released version.
 - A branch **must** be named `feature/<issue>-<short-description>` or `fix/<issue>-<short-description>`. Omit the number
   when there is no issue.
 
