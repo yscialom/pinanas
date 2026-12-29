@@ -79,6 +79,7 @@ PiNanas is highly modular and can be extended. You can:
   enhancing interoperability, security and visibility of applications.
 - [Contribute](docs/CONTRIBUTING.md "docs/CONTRIBUTING.md") to this repository: feature request, bug
   report, pull request...
+- [Release a new version](docs/RELEASING.md "docs/RELEASING.md"): for maintainers.
 
 
 Who are we?
