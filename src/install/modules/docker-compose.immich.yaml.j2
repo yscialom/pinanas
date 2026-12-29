@@ -48,7 +48,7 @@ immich-server:
   restart: unless-stopped
   healthcheck:
     disable: false
-    start_period: 60s
+    start_period: 600s
 
 immich-machine-learning:
   image: ghcr.io/immich-app/immich-machine-learning:v4.0.1
@@ -72,7 +72,7 @@ immich-machine-learning:
   restart: unless-stopped
   healthcheck:
     disable: false
-    start_period: 60s
+    start_period: 600s
 
 immich-database:
   image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0

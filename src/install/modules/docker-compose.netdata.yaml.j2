@@ -40,5 +40,5 @@ netdata:
     - /var/run/docker.sock:/var/run/docker.sock:ro
     - ./dhcpd/data:/var/lib/dhcp:ro
   healthcheck:
-    start_period: 60s
+    start_period: 600s
   restart: unless-stopped

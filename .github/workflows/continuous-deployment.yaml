@@ -190,7 +190,7 @@ jobs:
         run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && if [[ -f ~/pinanas-src/test/pull-images.sh ]] ; then bash ~/pinanas-src/test/pull-images.sh ; else docker compose pull ; fi"
 
       - name: Start
-        run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose up -d dhcpd ; docker compose up -d --scale dhcpd=0 --wait"
+        run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose up -d dhcpd ; timeout 900 docker compose up -d --scale dhcpd=0 --wait"
 
       - name: Import Let's Encrypt stagging root CA
         run: |
@@ -210,7 +210,7 @@ jobs:
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose rm --stop --force immich-server"
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && yq -iy '.services.\"immich-server\".environment += [\"NODE_EXTRA_CA_CERTS=/config/letsencrypt-stg-root-x1.pem\"]' docker-compose.yaml"
           echo "OK"
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose up -d dhcpd ; docker compose up -d --scale dhcpd=0 --wait"
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose up -d dhcpd ; timeout 900 docker compose up -d --scale dhcpd=0 --wait"
 
       - name: Diagnose containers
         if: failure()
