@@ -212,5 +212,11 @@ jobs:
           echo "OK"
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose up -d dhcpd ; docker compose up -d --scale dhcpd=0 --wait"
 
+      - name: Diagnose containers
+        if: failure()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "~/pinanas-src/test/diagnose-containers.sh ~/pinanas ~/pinanas-diagnostics"
+
       - name: Distclean
         run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && ./distclean.sh"
