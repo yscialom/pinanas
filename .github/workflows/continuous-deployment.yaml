@@ -70,6 +70,21 @@ jobs:
     needs: check-deploy-command
     if: needs.check-deploy-command.outputs.proceed == 'true'
     steps:
+      # An unset secret is an empty string: stop before removing the running PiNanas.
+      - name: Check user passwords
+        env:
+          settings_pinanas_johndoe_password: "${{ secrets.settings_pinanas_johndoe_password }}"
+          settings_pinanas_janedoe_password: "${{ secrets.settings_pinanas_janedoe_password }}"
+        run: |
+          missing=0
+          for name in settings_pinanas_johndoe_password settings_pinanas_janedoe_password; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Secret $name is not set in the UAT environment"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
       - name: Adding Known Hosts
         run: |
           mkdir -p ~/.ssh
@@ -152,6 +167,7 @@ jobs:
         env:
           settings_pinanas_master_secret: "${{ secrets.settings_pinanas_master_secret }}"
           settings_pinanas_johndoe_password: "${{ secrets.settings_pinanas_johndoe_password }}"
+          settings_pinanas_janedoe_password: "${{ secrets.settings_pinanas_janedoe_password }}"
           settings_pinanas_network_dns_provider_api: "${{ secrets.settings_pinanas_network_dns_provider_api }}"
           settings_pinanas_network_dns_provider_email: "${{ secrets.settings_pinanas_network_dns_provider_email }}"
           settings_pinanas_network_dns_provider_name: "${{ secrets.settings_pinanas_network_dns_provider_name }}"
