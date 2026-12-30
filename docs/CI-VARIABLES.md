@@ -54,6 +54,7 @@ In the column "Level", _both_ means repository (for the CI) and environment `uat
 
 | Name | Level | Use | Mandatory, and if missing | Example |
 |---|---|---|---|---|
+| `DEPLOY_DOMAIN` | `uat` | Domain of PiNanas (`pinanas.domain`), which a [provided certificate](#uat-options) must cover with its subdomains | Yes. Missing or malformed, the CD stops before removing anything | `home.example.com` |
 | `settings_pinanas_master_secret` | both | Derive all PiNanas secrets | Yes. **Not checked**: the secrets are then derived from an empty string | A long random string |
 | `settings_pinanas_network_dns_provider_name` | both | DNS provider of the certificate challenge | Yes. Not checked by the validator: no certificate can be obtained | `ovh` |
 | `settings_pinanas_network_dns_provider_email` | both | Registration to Let's Encrypt | Yes. Refused | `admin@example.com` |
@@ -86,12 +87,11 @@ first connection, before removing anything.
 UAT options
 -----------
 
-Both are **variables** (not secrets) of the environment `uat`, used by the CD only.
+A **variable** (not a secret) of the environment `uat`, used by the CD only.
 
 | Name | Use | Mandatory, and if missing | Format |
 |---|---|---|---|
 | `UAT_TLS_MODE` | `provided`: serve the certificate of [the UAT machine](#files-on-the-uat-machine) instead of requesting one | No. Missing or any other value: Traefik requests a certificate from the Let's Encrypt staging server | `provided` |
-| `DEPLOY_DOMAIN` | Domain of the PiNanas deployed in this environment, which the provided certificate must cover with its subdomains | Only with `provided`: missing or malformed, the CD stops before removing anything. It must equal `pinanas.domain` of [cd.yaml](../test/settings.yaml.d/cd.yaml), else the CD stops before starting PiNanas | `home.example.com` |
 
 
 Automatic token
