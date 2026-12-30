@@ -86,6 +86,18 @@ jobs:
           done
           exit "$missing"
 
+      # Provided TLS mode needs the domain: stop before removing the running PiNanas.
+      - name: Check UAT domain
+        if: vars.UAT_TLS_MODE == 'provided'
+        env:
+          UAT_DOMAIN: ${{ vars.UAT_DOMAIN }}
+        run: |
+          label='[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
+          if [[ ! "$UAT_DOMAIN" =~ ^($label\.)+$label$ ]]; then
+            echo "::error::Variable UAT_DOMAIN of the UAT environment is unset or is not a domain name"
+            exit 1
+          fi
+
       - name: Adding Known Hosts
         run: |
           mkdir -p ~/.ssh
@@ -192,14 +204,23 @@ jobs:
       # deployment; there is no fallback to ACME.
       - name: Use the provided TLS certificate
         if: vars.UAT_TLS_MODE == 'provided'
+        env:
+          UAT_DOMAIN: ${{ vars.UAT_DOMAIN }}
         run: |
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "bash -s" <<'EOF'
+          # ssh gives its command to a remote shell: quote the argument for it.
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "bash -s -- $(printf '%q' "$UAT_DOMAIN")" <<'EOF'
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
-          domain=uat.home.scialom.org
+          domain=${1:-}
           cert=~/pinanas-tls/fullchain.pem
           key=~/pinanas-tls/privkey.pem
 
+          [[ -n $domain ]] || fail "Variable UAT_DOMAIN of the UAT environment is not set"
+          # Errors of yq are hidden: they can quote lines of files which hold secrets.
+          configured=$(yq -r '.pinanas.domain' ~/pinanas/settings.yaml 2>/dev/null) \
+            || fail "Cannot read pinanas.domain in ~/pinanas/settings.yaml"
+          [[ "$domain" == "$configured" ]] \
+            || fail "Variable UAT_DOMAIN differs from pinanas.domain in ~/pinanas/settings.yaml"
           [[ -r $cert ]] || fail "Missing or unreadable file: ~/pinanas-tls/fullchain.pem"
           [[ -r $key ]] || fail "Missing or unreadable file: ~/pinanas-tls/privkey.pem"
           openssl x509 -in "$cert" -noout -checkend 86400 >/dev/null \
@@ -215,8 +236,10 @@ jobs:
 
           cd ~/pinanas
           yq -iy '.services.traefik.labels -= ["traefik.http.routers.traefik-secure.tls.certresolver=myresolver"]
-            | .services.traefik.volumes += ["../pinanas-tls:/certs:ro"]' docker-compose.yaml
-          yq -iy '.tls.certificates = [{"certFile": "/certs/fullchain.pem", "keyFile": "/certs/privkey.pem"}]' traefik/config/config.yaml
+            | .services.traefik.volumes += ["../pinanas-tls:/certs:ro"]' docker-compose.yaml 2>/dev/null \
+            || fail "Cannot modify docker-compose.yaml"
+          yq -iy '.tls.certificates = [{"certFile": "/certs/fullchain.pem", "keyFile": "/certs/privkey.pem"}]' traefik/config/config.yaml 2>/dev/null \
+            || fail "Cannot modify traefik/config/config.yaml"
           if grep -qi certresolver docker-compose.yaml traefik/config/config.yaml; then
             fail "A certresolver remains: Traefik could request a certificate"
           fi
@@ -254,10 +277,14 @@ jobs:
 
       - name: Check the served TLS certificate
         if: vars.UAT_TLS_MODE == 'provided'
+        env:
+          UAT_DOMAIN: ${{ vars.UAT_DOMAIN }}
         run: |
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "bash -s" <<'EOF'
+          # ssh gives its command to a remote shell: quote the argument for it.
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "bash -s -- $(printf '%q' "$UAT_DOMAIN")" <<'EOF'
           set -euo pipefail
-          served=$(openssl s_client -connect localhost:8443 -servername auth.uat.home.scialom.org </dev/null 2>/dev/null \
+          domain=${1:-}
+          served=$(openssl s_client -connect localhost:8443 -servername "auth.$domain" </dev/null 2>/dev/null \
             | openssl x509 -noout -issuer -fingerprint -sha256) \
             || { echo "::error::Traefik serves no certificate on port 8443"; exit 1; }
           provided=$(openssl x509 -in ~/pinanas-tls/fullchain.pem -noout -issuer -fingerprint -sha256)
