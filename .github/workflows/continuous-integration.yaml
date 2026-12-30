@@ -92,6 +92,9 @@ jobs:
           export DOCKER_BUILDKIT=1
           cd dist && ../src/install/installer.sh
 
+      - name: Test OpenID Connect client secrets
+        run: test/test-oidc-secrets.sh dist
+
       - name: Publish ports on 127.0.0.1 only
         run: cp test/docker-compose.ci.yaml dist/docker-compose.override.yaml
 
