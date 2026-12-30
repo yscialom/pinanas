@@ -10,6 +10,7 @@ INSTALLER="${TEST_DIR}/../src/install/installer.sh"
 source "${TEST_DIR}/web-functions.sh"
 source "${TEST_DIR}/import-settings.sh" "${DIST_DIR}/settings.yaml"
 source "${TEST_DIR}/jellyfin-admin.sh"
+source "${TEST_DIR}/jellyfin-sso.sh"
 
 config="${DIST_DIR}/jellyfin/data/config"
 jellyfin_https="media.${pinanas_domain}${https_port}"
@@ -61,8 +62,7 @@ function test_server () {
     check "the media are read-only" bash -c '! docker exec jellyfin touch /data/media/test-write 2>/dev/null'
     check "jellyfin/data is not readable by others" test "$(stat -L -c '%a' "${DIST_DIR}/jellyfin/data")" = 750
 
-    local code="$(curl_ --silent --output /dev/null --write-out '%{http_code}' "https://${jellyfin_https}/web/")"
-    check "jellyfin stays behind authelia (HTTP ${code})" test "${code}" = 302 -o "${code}" = 401
+    check "jellyfin is not behind authelia" web_expect "https://${jellyfin_https}/web/" -c 200
 }
 
 function test_libraries () {
@@ -98,6 +98,7 @@ function test_libraries () {
 
 function test_persistence () {
     local id="$(system_info Id)"
+    local links="$(canonical_links)"
     ( cd "${DIST_DIR}" && docker compose down )
     check "the installation starts again" start
     check "same server identifier" test "$(system_info Id)" = "${id}"
@@ -113,6 +114,7 @@ function test_persistence () {
     # --force renders new keys and hashes of the client secrets
     ( cd "${DIST_DIR}" && docker compose up -d && docker compose restart authelia )
     check "the installation is up after --force" start
+    check "the accounts stay linked to Authelia" test -n "${links}" -a "$(canonical_links)" = "${links}"
     check "same server identifier" test "$(system_info Id)" = "${id}"
 }
 
@@ -134,6 +136,7 @@ function test_not_initialised () {
 
 test_server
 test_libraries
+test_sso
 test_persistence
 test_not_initialised
 exit ${result}
