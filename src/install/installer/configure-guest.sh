@@ -87,7 +87,7 @@ prepare () {
       path: "/pinanas/dist/logs/{{ item }}"
       state: directory
       mode: 0750
-    loop: ['authelia', 'fail2ban', 'nextcloud', 'traefik']
+    loop: ['authelia', 'fail2ban', 'jellyfin', 'nextcloud', 'traefik']
   - name: ensure log files watched by fail2ban exist
     copy:
       content: ""

@@ -1,20 +1,20 @@
 ---
-  - name: ensure SSO Authentification installation dir exists
-    file:
-      path: "/pinanas/dist/jellyfin/config/plugins/SSO Authentication_3.4.0.0"
-      state: directory
-      mode: 0750
-  - name: download SSO Authentification 3.4.0.0
-    unarchive:
-      src: https://github.com/9p4/jellyfin-plugin-sso/releases/download/v3.4.0.2/sso-authentication_3.4.0.0.zip
-      dest: "/pinanas/dist/jellyfin/config/plugins/SSO Authentication_3.4.0.0"
-      remote_src: yes
-  - name: ensure custom directories exists and are owned by operator
-    file:
-      path: "/pinanas/dist/jellyfin/data/misc/{{ item }}"
-      state: directory
-      mode: 0750
-    loop:
-      - metadata
-      - cache
-      - databases
+  - name: set up jellyfin
+    when: "'jellyfin' in pinanas.applications"
+    block:
+    - name: ensure jellyfin's directories exist # otherwise docker creates them as root
+      file:
+        path: "/pinanas/dist/jellyfin/{{ item }}"
+        state: directory
+        mode: 0750 # password reset codes are written under config/, readable by all
+      loop:
+      - data
+      - data/config
+    - name: seed jellyfin's configuration files # once: jellyfin rewrites them
+      template:
+        src: "/pinanas/src/install/operations/jellyfin/templates/{{ item }}.j2"
+        dest: "/pinanas/dist/jellyfin/data/config/{{ item }}"
+        force: no
+      loop:
+      - system.xml
+      - network.xml

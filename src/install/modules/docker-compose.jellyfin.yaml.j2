@@ -1,18 +1,21 @@
 ## === JELLYFIN ===
 jellyfin:
-  image: lscr.io/linuxserver/jellyfin:10.8.10
+  image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls66
   container_name: jellyfin
   networks:
     pinanas:
       aliases:
         - jellyfin
         - media
+    jellyfin: {}
   environment:
     - TZ={{ pinanas.timezone }}
     - PUID={{ PUID }}
     - PGID={{ PGID }}
   labels:
     - "traefik.enable=true"
+    # Traefik reaches Jellyfin through their dedicated network, the only one Jellyfin trusts (KnownProxies)
+    - "traefik.docker.network={{ internal.install.path | basename }}_jellyfin"
     - "traefik.http.middlewares.jellyfin-https-redirect.redirectscheme.scheme=https"
     - "traefik.http.routers.jellyfin-secure.entrypoints=https"
     - "traefik.http.routers.jellyfin-secure.middlewares=authelia@docker"
@@ -24,20 +27,14 @@ jellyfin:
     - "traefik.http.routers.jellyfin.rule=Host(`media.{{ pinanas.domain }}`)"
     - "traefik.http.services.jellyfin.loadbalancer.server.port=8096"
   volumes:
-    {% for configfile in ['branding.xml', 'network.xml', 'system.xml'] %}
-    - ./jellyfin/config/{{ configfile }}:/config/{{ configfile }}
-    {% endfor %}
-    - ./jellyfin/config/plugins:/config/data/plugins
-    - ./jellyfin/config/libraries/default:/config/data/root/default
+    - ./jellyfin/data/config:/config
     - ./logs/jellyfin:/config/log
-    - ./jellyfin/data/misc/metadata:/data/metadata
-    - ./jellyfin/data/misc/cache:/data/cache
-    - ./jellyfin/data/misc/databases:/config/data/data
-    - ./media:/data/media
+    - ./media:/data/media:ro
   healthcheck:
-    test: ["CMD", "curl", "-sL", "http://localhost:8096"]
-    interval: 10s
-    timeout: 5s
-    retries: 3
+    # Healthy, hence routed by Traefik, only once the installer has set up the administrator (.pinanas-initialized)
+    test: ["CMD-SHELL", "test -f /config/.pinanas-initialized && [ \"$$(curl -fsS -m 5 http://localhost:8096/health)\" = Healthy ] && curl -fsS -m 5 http://localhost:8096/System/Info/Public | grep -q '\"StartupWizardCompleted\":true'"]
+    interval: 30s
+    timeout: 15s
+    retries: 5
     start_period: 600s
   restart: unless-stopped
