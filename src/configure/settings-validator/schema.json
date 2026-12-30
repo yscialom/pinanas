@@ -288,7 +288,7 @@
           "items": {
             "type": "string",
             "title": "Application",
-            "enum": [ "adguardhome", "duplicati", "heimdall", "jellyfin", "netdata", "nextcloud" ]
+            "enum": [ "adguardhome", "duplicati", "heimdall", "immich", "jellyfin", "netdata", "nextcloud" ]
           }
         }
       }
