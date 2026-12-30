@@ -9,7 +9,7 @@
 
 pinanas:
   # Registered domain name. Type: string. Example: "home.example.com".
-  domain: uat.home.scialom.org
+  domain: "${DEPLOY_DOMAIN}"
 
   ports:
     http: 8080
