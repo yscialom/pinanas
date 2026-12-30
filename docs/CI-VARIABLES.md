@@ -91,7 +91,7 @@ Both are **variables** (not secrets) of the environment `uat`, used by the CD on
 | Name | Use | Mandatory, and if missing | Format |
 |---|---|---|---|
 | `UAT_TLS_MODE` | `provided`: serve the certificate of [the UAT machine](#files-on-the-uat-machine) instead of requesting one | No. Missing or any other value: Traefik requests a certificate from the Let's Encrypt staging server | `provided` |
-| `UAT_DOMAIN` | Domain which the provided certificate must cover, with its subdomains | Only with `provided`: missing or malformed, the CD stops before removing anything. It must equal `pinanas.domain` of [cd.yaml](../test/settings.yaml.d/cd.yaml), else the CD stops before starting PiNanas | `home.example.com` |
+| `DEPLOY_DOMAIN` | Domain of the PiNanas deployed in this environment, which the provided certificate must cover with its subdomains | Only with `provided`: missing or malformed, the CD stops before removing anything. It must equal `pinanas.domain` of [cd.yaml](../test/settings.yaml.d/cd.yaml), else the CD stops before starting PiNanas | `home.example.com` |
 
 
 Automatic token
@@ -108,7 +108,7 @@ In the home directory of `SSH_USER`. They are not created by the workflows.
 
 | Path | Use | Mandatory, and if missing | Format |
 |---|---|---|---|
-| `~/pinanas-tls/fullchain.pem` | Certificate and its chain | Only with `UAT_TLS_MODE=provided`: the CD stops | PEM, leaf first, covering `UAT_DOMAIN` and `*.UAT_DOMAIN`, valid for at least 24 hours |
+| `~/pinanas-tls/fullchain.pem` | Certificate and its chain | Only with `UAT_TLS_MODE=provided`: the CD stops | PEM, leaf first, covering `DEPLOY_DOMAIN` and `*.DEPLOY_DOMAIN`, valid for at least 24 hours |
 | `~/pinanas-tls/privkey.pem` | Its private key | Only with `UAT_TLS_MODE=provided`: the CD stops | PEM, not encrypted |
 | `~/pinanas-testmedia/` | Test media, linked as `~/pinanas/media` | No: PiNanas then starts without them | Directories `movies`, `tvshows` and `photos`, writable by the group `docker` |
 

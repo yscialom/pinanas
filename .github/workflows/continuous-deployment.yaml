@@ -87,14 +87,14 @@ jobs:
           exit "$missing"
 
       # Provided TLS mode needs the domain: stop before removing the running PiNanas.
-      - name: Check UAT domain
+      - name: Check the deployment domain
         if: vars.UAT_TLS_MODE == 'provided'
         env:
-          UAT_DOMAIN: ${{ vars.UAT_DOMAIN }}
+          DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
         run: |
           label='[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
-          if [[ ! "$UAT_DOMAIN" =~ ^($label\.)+$label$ ]]; then
-            echo "::error::Variable UAT_DOMAIN of the UAT environment is unset or is not a domain name"
+          if [[ ! "$DEPLOY_DOMAIN" =~ ^($label\.)+$label$ ]]; then
+            echo "::error::Variable DEPLOY_DOMAIN of the UAT environment is unset or is not a domain name"
             exit 1
           fi
 
@@ -205,22 +205,22 @@ jobs:
       - name: Use the provided TLS certificate
         if: vars.UAT_TLS_MODE == 'provided'
         env:
-          UAT_DOMAIN: ${{ vars.UAT_DOMAIN }}
+          DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
         run: |
           # ssh gives its command to a remote shell: quote the argument for it.
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "bash -s -- $(printf '%q' "$UAT_DOMAIN")" <<'EOF'
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "bash -s -- $(printf '%q' "$DEPLOY_DOMAIN")" <<'EOF'
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
           domain=${1:-}
           cert=~/pinanas-tls/fullchain.pem
           key=~/pinanas-tls/privkey.pem
 
-          [[ -n $domain ]] || fail "Variable UAT_DOMAIN of the UAT environment is not set"
+          [[ -n $domain ]] || fail "Variable DEPLOY_DOMAIN of the UAT environment is not set"
           # Errors of yq are hidden: they can quote lines of files which hold secrets.
           configured=$(yq -r '.pinanas.domain' ~/pinanas/settings.yaml 2>/dev/null) \
             || fail "Cannot read pinanas.domain in ~/pinanas/settings.yaml"
           [[ "$domain" == "$configured" ]] \
-            || fail "Variable UAT_DOMAIN differs from pinanas.domain in ~/pinanas/settings.yaml"
+            || fail "Variable DEPLOY_DOMAIN differs from pinanas.domain in ~/pinanas/settings.yaml"
           [[ -r $cert ]] || fail "Missing or unreadable file: ~/pinanas-tls/fullchain.pem"
           [[ -r $key ]] || fail "Missing or unreadable file: ~/pinanas-tls/privkey.pem"
           openssl x509 -in "$cert" -noout -checkend 86400 >/dev/null \
@@ -278,10 +278,10 @@ jobs:
       - name: Check the served TLS certificate
         if: vars.UAT_TLS_MODE == 'provided'
         env:
-          UAT_DOMAIN: ${{ vars.UAT_DOMAIN }}
+          DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
         run: |
           # ssh gives its command to a remote shell: quote the argument for it.
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "bash -s -- $(printf '%q' "$UAT_DOMAIN")" <<'EOF'
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "bash -s -- $(printf '%q' "$DEPLOY_DOMAIN")" <<'EOF'
           set -euo pipefail
           domain=${1:-}
           served=$(openssl s_client -connect localhost:8443 -servername "auth.$domain" </dev/null 2>/dev/null \
