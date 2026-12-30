@@ -52,7 +52,7 @@ Apply the new secret
 Rebuild the image of Nextcloud, which contains the second file, then restart both services:
 ```bash
 docker compose build nextcloud
-docker compose up -d nextcloud
+docker compose up -d --no-deps nextcloud
 docker compose restart authelia
 ```
 Do not use `docker compose down`: the Nextcloud applications you installed would have to be installed again.
@@ -70,7 +70,8 @@ The command prints nothing. The other settings of the provider are kept, so user
 Verification
 ------------
 
-- `docker compose ps` shows `authelia` and `nextcloud` as `healthy`.
+- `docker compose ps` shows `authelia` and `nextcloud` as `healthy`. Nextcloud can still answer `502 Bad Gateway` for a
+  few seconds after that.
 - In a private browser window, log in to Nextcloud with _Connect with Authelia_, with an existing account: its files are
   there.
 - Log in to the other applications which use Authelia, such as Immich.
@@ -93,7 +94,7 @@ Put the old files back, and the old secret in the database of Nextcloud:
 mv upgrade-backup/configuration.yml authelia/config/configuration.yml
 mv upgrade-backup/20-install-user_oidc.sh nextcloud/build/custom-cont-init.d/20-install-user_oidc.sh
 docker compose build nextcloud
-docker compose up -d nextcloud
+docker compose up -d --no-deps nextcloud
 docker compose restart authelia
 ```
 Then run the commands which [replace the secret](#apply-the-new-secret) again: they read it from the restored file. This
