@@ -163,7 +163,7 @@ def quick_connect(browser, args):
 
 def passwords(browser, args):
     """SSO accounts, and the account of the installer, have no usable password."""
-    for name in list(args.passwords) + ['pinanas-system']:
+    for name in [args.admin, args.user, 'pinanas-system']:
         for password in ['', secrets.token_urlsafe(24), args.passwords.get(name, 'pinanas-system')]:
             status, _ = args.direct.call('POST', '/Users/AuthenticateByName', {'Username': name, 'Pw': password})
             check(status == 401, 'password sign-in of {} refused (HTTP {})'.format(name, status))
