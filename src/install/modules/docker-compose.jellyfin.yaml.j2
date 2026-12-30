@@ -12,11 +12,15 @@ jellyfin:
     - TZ={{ pinanas.timezone }}
     - PUID={{ PUID }}
     - PGID={{ PGID }}
+  # Several routers serve the same domain, the highest priority wins:
+  # - jellyfin-blocked, jellyfin-noforgot: 403 for everybody (jellyfin-deny only allows the loopback of Traefik)
+  # - jellyfin-login: passwords, Quick Connect and SSO; rate limited, watched by fail2ban
+  # - jellyfin-secure: everything else (browsing, playback), without limit
+  # - jellyfin: HTTP, redirected to HTTPS
   labels:
     - "traefik.enable=true"
     - "traefik.docker.network={{ internal.install.path | basename }}_jellyfin"
     - "traefik.http.middlewares.jellyfin-https-redirect.redirectscheme.scheme=https"
-    # only allows the loopback of Traefik: 403 for everybody
     - "traefik.http.middlewares.jellyfin-deny.ipallowlist.sourcerange=127.0.0.1/32"
     - "traefik.http.routers.jellyfin-blocked.entrypoints=https"
     - "traefik.http.routers.jellyfin-blocked.middlewares=default-headers@file,jellyfin-deny"
@@ -30,7 +34,6 @@ jellyfin:
     - "traefik.http.routers.jellyfin-noforgot.rule=Host(`media.{{ pinanas.domain }}`) && PathPrefix(`/{any:(?i).*users/+forgotpassword}`)"
     - "traefik.http.routers.jellyfin-noforgot.service=jellyfin"
     - "traefik.http.routers.jellyfin-noforgot.tls=true"
-    # password and SSO sign-ins only: playback and browsing are not rate limited. Fail2ban watches this router.
     - "traefik.http.middlewares.jellyfin-ratelimit.ratelimit.average=1"
     - "traefik.http.middlewares.jellyfin-ratelimit.ratelimit.period=6s"
     - "traefik.http.middlewares.jellyfin-ratelimit.ratelimit.burst=10"
