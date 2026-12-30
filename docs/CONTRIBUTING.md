@@ -123,6 +123,8 @@ request: changes to the deployment workflow itself are not tested.
 
 Every merge into `develop` is deployed on UAT: you **should** check that this deployment succeeds.
 
+The secrets and variables which the CI and the deployment expect are listed in [CI-VARIABLES](CI-VARIABLES.md "docs/CI-VARIABLES.md").
+
 
 Quality
 -------
