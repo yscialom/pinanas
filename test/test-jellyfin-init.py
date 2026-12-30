@@ -64,6 +64,8 @@ def killed_bootstrap(point, arguments):
     def killing_call(self, *args, **kwargs):
         result = call(self, *args, **kwargs)
         requests[0] += 1
+        if point == 'term':
+            os.kill(os.getpid(), signal.SIGTERM)
         if point == str(requests[0]):
             die()
         return result
@@ -165,7 +167,7 @@ def test_bootstrap_hides_password():
         return original_run(command, *args, **kwargs)
 
     def recording_docker(*args, **kwargs):
-        if args[:3] == ('rm', '--force', 'jellyfin-init'):
+        if args[:2] == ('rm', '--force'):
             output = original_docker('logs', 'jellyfin-init', check=False)
             inspect = original_docker('inspect', 'jellyfin-init', check=False)
             logs.append(output.stdout + output.stderr + inspect.stdout)
@@ -221,13 +223,9 @@ def test_interruptions():
 
     print('bootstrap terminated (SIGTERM)')
     installation = new_installation('term')
-    process = subprocess.Popen([sys.executable, '-I', INIT, 'bootstrap', *bootstrap_arguments(installation, IMAGE)],
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    while not exists('jellyfin-init') and process.poll() is None:
-        time.sleep(0.2)
-    process.terminate()
-    process.communicate()
-    check(process.returncode == 1 and not exists('jellyfin-init'), "'jellyfin-init' is removed")
+    result = subprocess.run([sys.executable, '-I', __file__, '--kill', 'term',
+                             *bootstrap_arguments(installation, IMAGE)], capture_output=True, text=True)
+    check(result.returncode == 1 and not exists('jellyfin-init'), f"'jellyfin-init' is removed {result.stderr}")
 
 
 def refused(installation, reason):
@@ -347,6 +345,40 @@ def test_guard(used):
         refused(case, 'does not belong to this installation')
     finally:
         docker('rm', '--force', 'jellyfin-init')
+
+    print("a 'jellyfin-init' which takes the name during the bootstrap is left untouched")
+    installation = new_installation('name-taken')
+    docker('run', '--detach', '--name', 'jellyfin-init', '--network', 'none', '--entrypoint', 'sleep', IMAGE, '600')
+    try:
+        init = load()
+        init.remove_leftover = lambda _: None  # as if the container appeared just after it
+        sys.argv = [INIT, 'bootstrap', *bootstrap_arguments(installation, IMAGE)]
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            status = init.main()
+        check(status == 1 and "'docker run' failed" in output.getvalue() and exists('jellyfin-init'),
+              f'docker run fails, the container is still there {output.getvalue()}')
+    finally:
+        docker('rm', '--force', 'jellyfin-init')
+
+    print("reset refuses when the running containers cannot be inspected")
+    init = load()
+    original = init.docker
+
+    def failing_docker(*args, **kwargs):
+        if args[0] == 'ps':
+            return subprocess.CompletedProcess(args, 0, 'abc\n', '')
+        if args[0] == 'inspect' and args[-1] == 'abc':
+            return subprocess.CompletedProcess(args, 1, '', 'Cannot connect to the Docker daemon\n')
+        return original(*args, **kwargs)
+
+    init.docker = failing_docker
+    before, output = snapshot(case), io.StringIO()
+    sys.argv = [INIT, 'reset', '--install-dir', case]
+    with contextlib.redirect_stderr(output):
+        status = init.main()
+    check(status == 1 and 'cannot inspect' in output.getvalue() and snapshot(case) == before,
+          f'refused, nothing deleted {output.getvalue()}')
 
     print('bootstrap never runs over an existing database')
     result = run('bootstrap', case)

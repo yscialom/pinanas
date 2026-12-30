@@ -106,8 +106,13 @@ def containers():
     identifiers = docker('ps', '--quiet', '--no-trunc').stdout.split()
     if not identifiers:
         return []
-    # a container may stop between 'ps' and 'inspect': the others are still listed
-    return json.loads(docker('inspect', '--type', 'container', *identifiers, check=False).stdout or '[]')
+    result = docker('inspect', '--type', 'container', *identifiers, check=False)
+    # A container may disappear between 'ps' and 'inspect': the others are still listed. After any other error, what
+    # runs is unknown: nothing may be assumed.
+    errors = result.stderr.strip().splitlines()
+    if result.returncode != 0 and (not errors or any('no such' not in line.lower() for line in errors)):
+        raise Failure(f"cannot inspect the running containers: {result.stderr.strip()}")
+    return json.loads(result.stdout or '[]')
 
 
 def is_inside(path, folder):
@@ -372,10 +377,11 @@ def bootstrap(installation, options):
     for source, target, extra in (('jellyfin/data/config', '/config', ''), ('logs/jellyfin', '/config/log', ''),
                                   ('media', '/data/media', ',readonly')):
         mounts += ['--mount', f'type=bind,source={installation.host_path(source)},target={target}{extra}']
+    identifier = None  # of the container which this run has created, the only one which it may remove
     try:
-        docker('run', '--detach', '--name', CONTAINER, '--network', 'none', '--label', f'{LABEL}={installation.host}',
+        identifier = docker('run', '--detach', '--name', CONTAINER, '--network', 'none', '--label', f'{LABEL}={installation.host}',
                '--env', f'PUID={options.puid}', '--env', f'PGID={options.pgid}', '--env', f'TZ={options.timezone}',
-               *mounts, options.image)
+               *mounts, options.image).stdout.strip()
         wait_until_healthy(options.timeout)
         configure(options.domain)
         docker('stop', '--time', '60', CONTAINER)
@@ -383,7 +389,8 @@ def bootstrap(installation, options):
         if code != '0':
             raise Failure(f"Jellyfin did not stop cleanly (exit code {code}).")
     finally:
-        docker('rm', '--force', CONTAINER, check=False)
+        if identifier:  # otherwise, the next run removes what may be left
+            docker('rm', '--force', identifier, check=False)
 
     with open(installation.marker, 'w') as marker:
         marker.write('Jellyfin is set up. Without this file, the next run of the installer starts again.\n')

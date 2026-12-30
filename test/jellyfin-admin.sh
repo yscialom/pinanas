@@ -48,5 +48,10 @@ function jellyfin_admin_close () {
     [[ "${status}" == 204 ]] || return 1
     status="$(jellyfin_api -X POST -o /dev/null -w '%{http_code}' "${jellyfin_url}/Sessions/Logout")"
     [[ "${status}" == 204 ]] || return 1
+    # the code of the reset must not be left as the password
+    status="$(printf '{"Username":"pinanas-system","Pw":"%s"}' "${JELLYFIN_PIN}" \
+        | jellyfin_curl -H "Authorization: ${jellyfin_client}" -H 'Content-Type: application/json' --data-binary @- \
+            -o /dev/null -w '%{http_code}' "${jellyfin_url}/Users/AuthenticateByName")"
+    [[ "${status}" == 401 ]] || return 1
     unset JELLYFIN_PIN JELLYFIN_TOKEN
 }
