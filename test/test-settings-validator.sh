@@ -287,6 +287,7 @@ check "pinanas/applications" '{}'                                               
 check "pinanas/applications" '[]'                                               valid
 check "pinanas/applications" '[ "adguardhome" ]'                                valid
 check "pinanas/applications" '[ "netdata", "adguardhome" ]'                     valid
+check "pinanas/applications" '[ "immich" ]'                                     valid
 check "pinanas/applications" '[ "netdata", "adguardhome", "doesnotexists" ]'    invalid
 
 exit ${check_result}
