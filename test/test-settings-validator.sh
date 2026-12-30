@@ -138,6 +138,10 @@ check "pinanas/users" '{ "login": "janedo", "password": "azerty", "email": "jane
 check "pinanas/users" '[{ "login": "janedo", "password": "azerty" }]'                                                                           invalid
 check "pinanas/users" '[{ "login": "janedo", "email": "jane@do.it"" }]'                                                                         invalid
 check "pinanas/users" '[{ "password": "azerty", "email": "jane@do.it" }]'                                                                       invalid
+# reserved: the administrator which the installer creates in Jellyfin
+check "pinanas/users" '[{ "login": "pinanas-system", "password": "azerty", "email": "jane@do.it" }]'  invalid
+check "pinanas/users" '[{ "login": "PiNanas-System", "password": "azerty", "email": "jane@do.it" }]'  invalid
+check "pinanas/users" '[{ "login": "pinanas-systems", "password": "azerty", "email": "jane@do.it" }]'  valid
 
 check "pinanas/services" null                                                                           valid
 check "pinanas/services" '{}'                                                                           invalid

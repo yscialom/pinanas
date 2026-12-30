@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<NetworkConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <EnableIPv4>true</EnableIPv4>
+  <EnableIPv6>false</EnableIPv6>
+  <EnableUPnP>false</EnableUPnP>
+  <AutoDiscovery>false</AutoDiscovery>
+  <EnableRemoteAccess>true</EnableRemoteAccess>
+  <KnownProxies>
+    <string>{{ docker_subnets.jellyfin }}</string>
+  </KnownProxies>
+</NetworkConfiguration>

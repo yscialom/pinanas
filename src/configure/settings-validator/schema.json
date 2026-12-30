@@ -54,7 +54,8 @@
             "properties": {
               "login": {
                 "type": "string",
-                "description": "User login"
+                "description": "User login",
+                "not": { "pattern": "^[Pp][Ii][Nn][Aa][Nn][Aa][Ss]-[Ss][Yy][Ss][Tt][Ee][Mm]$" }
               },
               "password": {
                 "type": "string",

@@ -14,6 +14,12 @@ networks:
     ipam:
       config:
         - subnet: "{{ docker_subnets.immich }}"
+{% if 'jellyfin' in pinanas.applications %}
+  jellyfin: # Traefik and Jellyfin only: Jellyfin trusts this subnet for the client addresses
+    ipam:
+      config:
+        - subnet: "{{ docker_subnets.jellyfin }}"
+{% endif %}
 
 services:
 
@@ -86,6 +92,11 @@ services:
         aliases:
           - traefik
           - traefik-dashboard
+      {% if 'jellyfin' in pinanas.applications %}
+      jellyfin:
+        aliases:
+          - auth.{{ pinanas.domain }} # Jellyfin reaches Authelia through Traefik, with a valid certificate
+      {% endif %}
     environment:
       - TZ={{ pinanas.timezone }}
       {% for var in pinanas.network.dns.provider.api %}
