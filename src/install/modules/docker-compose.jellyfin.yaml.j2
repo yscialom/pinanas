@@ -16,7 +16,7 @@ jellyfin:
     - "traefik.enable=true"
     - "traefik.docker.network={{ internal.install.path | basename }}_jellyfin"
     - "traefik.http.middlewares.jellyfin-https-redirect.redirectscheme.scheme=https"
-    # SSO routes which must stay unreachable, and the password reset of Jellyfin (403 for everybody)
+    # only allows the loopback of Traefik: 403 for everybody
     - "traefik.http.middlewares.jellyfin-deny.ipallowlist.sourcerange=127.0.0.1/32"
     - "traefik.http.routers.jellyfin-blocked.entrypoints=https"
     - "traefik.http.routers.jellyfin-blocked.middlewares=default-headers@file,jellyfin-deny"

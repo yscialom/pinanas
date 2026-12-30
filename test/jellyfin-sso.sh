@@ -17,7 +17,6 @@ function check_code () {
     check "HTTP ${expected} for ${*: -1} (got ${code})" test "${code}" = "${expected}"
 }
 
-# wait until Traefik routes Jellyfin again
 function wait_routed () {
     local attempt
     for attempt in $(seq 60) ; do
@@ -59,7 +58,6 @@ function test_sso_trusted_certificate () {
     check "bound to the browser" grep -qiE '^set-cookie: __Host-sso-state-' <<<"${headers}"
 }
 
-# E3 and the other blocked routes
 function test_blocked_routes () {
     local path
     for path in /sso/OID/DeviceAuth/Authelia /SSO/oid/deviceauth/authelia /Sso/Oid/DEVICEAUTH/unknown \
@@ -153,7 +151,6 @@ assert c.findtext(\"DisableUsernameAccountAdoption\") == \"true\"
 '"
 }
 
-# A14: the administrators of Jellyfin follow the 'admin' group of settings.yaml
 function regenerate_users () {
     rm -- "${DIST_DIR}/authelia/config/users_database.yml"
     ( cd "${DIST_DIR}" && "${INSTALLER}" && docker compose restart authelia ) && start
