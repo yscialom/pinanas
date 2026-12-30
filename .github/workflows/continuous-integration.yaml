@@ -65,6 +65,7 @@ jobs:
 
       - name: Configure
         env:
+          CI_DOMAIN: "${{ secrets.CI_DOMAIN }}"
           settings_pinanas_master_secret: "${{ secrets.settings_pinanas_master_secret }}"
           settings_pinanas_network_dns_provider_api: "${{ secrets.settings_pinanas_network_dns_provider_api }}"
           settings_pinanas_network_dns_provider_email: "${{ secrets.settings_pinanas_network_dns_provider_email }}"
@@ -75,6 +76,7 @@ jobs:
           settings_pinanas_network_smtp_sender: "${{ secrets.settings_pinanas_network_smtp_sender }}"
           settings_pinanas_network_smtp_username: "${{ secrets.settings_pinanas_network_smtp_username }}"
         run: |
+          [ -n "${CI_DOMAIN}" ] || { echo "::error::Secret CI_DOMAIN is not set"; exit 1; }
           git init dist # detach dist from the sources repository, as in a real installation
           mkdir -p dist/immich/data external/media external/upload
           ln -s "${PWD}/external/media" dist/media               # absolute symlink

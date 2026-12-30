@@ -54,6 +54,7 @@ In the column "Level", _both_ means repository (for the CI) and environment `uat
 
 | Name | Level | Use | Mandatory, and if missing | Example |
 |---|---|---|---|---|
+| `CI_DOMAIN` | repository | Domain of the PiNanas installed by the CI | Yes. The CI stops before the installation | `ci.example.com` |
 | `DEPLOY_DOMAIN` | `uat` | Domain of PiNanas (`pinanas.domain`), which a [provided certificate](#uat-options) must cover with its subdomains | Yes. Missing or malformed, the CD stops before removing anything | `home.example.com` |
 | `settings_pinanas_master_secret` | both | Derive all PiNanas secrets | Yes. **Not checked**: the secrets are then derived from an empty string | A long random string |
 | `settings_pinanas_network_dns_provider_name` | both | DNS provider of the certificate challenge | Yes. Not checked by the validator: no certificate can be obtained | `ovh` |
