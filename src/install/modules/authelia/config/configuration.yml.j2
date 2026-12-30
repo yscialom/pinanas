@@ -51,7 +51,7 @@ access_control:
       - "group:user"
     # Jellyfin
     - domain: "media.{{ pinanas.domain }}"
-      policy: one_factor
+      policy: bypass # Jellyfin signs users in itself, through OpenID Connect
     # Nextcloud
     - domain: "cloud.{{ pinanas.domain }}"
       policy: bypass
@@ -174,16 +174,21 @@ identity_providers:
         client_name: Jellyfin
         client_secret: "{{ secrets.make_secret('pinanas.authelia.identity_providers.oidc.clients[jellyfin].secret') | authelia_password }}"
         authorization_policy: one_factor
+        consent_mode: implicit
         scopes:
           - openid
           - groups
           - email
           - profile
         redirect_uris:
-          - "https://media.{{ pinanas.domain }}{{ ":" ~ pinanas.ports.https if pinanas.ports.https != 443 else "" }}/sso/OID/r/Authelia"
+          - "https://media.{{ pinanas.domain }}{{ ":" ~ pinanas.ports.https if pinanas.ports.https != 443 else "" }}/sso/OID/redirect/Authelia"
+        grant_types:
+          - authorization_code
         response_types:
           - code
         token_endpoint_auth_method: client_secret_post
+        require_pkce: true # the plugin sends no nonce: PKCE protects the code exchange
+        pkce_challenge_method: S256
 
       # Immich
       - client_id: immich

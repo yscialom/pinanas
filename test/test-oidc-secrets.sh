@@ -42,6 +42,9 @@ EOP
     - authelia/config/configuration.yml
     - nextcloud/build/custom-cont-init.d/20-install-user_oidc.sh
     - immich/config/settings.json
+  - template:
+      src: "/pinanas/src/install/operations/jellyfin/templates/SSO-Auth.xml.j2"
+      dest: "/work/{{ render }}/SSO-Auth.xml"
 EOP
 }
 
@@ -60,6 +63,7 @@ function authelia_secret () {
 function application_secret () {
     case "${2}" in
         nextcloud) sed -n 's/^ *--clientsecret="\([^"]*\)".*/\1/p'        "${WORK_DIR}/${1}/20-install-user_oidc.sh" ;;
+        jellyfin)  sed -n 's/^ *<OidSecret>\(.*\)<\/OidSecret>$/\1/p'     "${WORK_DIR}/${1}/SSO-Auth.xml" ;;
         immich)    sed -n 's/^ *"clientSecret": "\([^"]*\)".*/\1/p'       "${WORK_DIR}/${1}/settings.json" ;;
     esac
 }
@@ -89,5 +93,6 @@ function check () {
 prepare
 render one && render two || { error "Unable to render the templates." ; exit 1 ; }
 check nextcloud
+check jellyfin
 check immich
 exit ${result}
