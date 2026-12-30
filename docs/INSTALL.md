@@ -302,8 +302,16 @@ A='Authorization: MediaBrowser Client="depannage", Device="depannage", DeviceId=
 R=$(printf '{"Username":"pinanas-system","Pw":"%s"}' "$PIN" | docker exec -i jellyfin curl -sS -H "$A" -H "$J" --data-binary @- http://localhost:8096/Users/AuthenticateByName)
 TOKEN=$(printf %s "$R" | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["AccessToken"])')
 ID=$(printf %s "$R" | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["User"]["Id"])')
-printf '{"CurrentPw":"%s","NewPw":"%s"}' "$PIN" "$(openssl rand -hex 32)" | docker exec -i jellyfin curl -sS -H "$A, Token=\"$TOKEN\"" -H "$J" --data-binary @- "http://localhost:8096/Users/Password?userId=$ID"
-docker exec jellyfin curl -sS -X POST -H "$A, Token=\"$TOKEN\"" http://localhost:8096/Sessions/Logout
+printf '{"CurrentPw":"%s","NewPw":"%s"}' "$PIN" "$(openssl rand -hex 32)" | docker exec -i jellyfin curl -sS -o /dev/null -w '%{http_code}\n' -H "$A, Token=\"$TOKEN\"" -H "$J" --data-binary @- "http://localhost:8096/Users/Password?userId=$ID"
+docker exec jellyfin curl -sS -o /dev/null -w '%{http_code}\n' -X POST -H "$A, Token=\"$TOKEN\"" http://localhost:8096/Sessions/Logout
+```
+Both commands must print `204`. Then check that the code no longer works: this must print `401`.
+```bash
+printf '{"Username":"pinanas-system","Pw":"%s"}' "$PIN" | docker exec -i jellyfin curl -sS -o /dev/null -w '%{http_code}\n' -H "$A" -H "$J" --data-binary @- http://localhost:8096/Users/AuthenticateByName
+```
+**Any other answer means that the 8-digit code may still be the password**: start the whole procedure again. Once you
+get `401`:
+```bash
 unset PIN TOKEN R
 ```
 
