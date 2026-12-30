@@ -130,6 +130,8 @@ Your installation is now complete.
 
 Upgrading an installation running Immich v2? Read [Upgrading Immich](UPGRADE-immich.md) first.
 
+Upgrading from v1.2.0 or older? Read [Keeping the applications of Nextcloud](UPGRADE-nextcloud-apps.md) first.
+
 
 Start
 -----

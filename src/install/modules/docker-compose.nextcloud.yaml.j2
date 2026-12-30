@@ -69,6 +69,7 @@ nextcloud:
     - "traefik.http.middlewares.hsts.headers.stspreload=true"
     - "traefik.http.middlewares.hsts.headers.stsseconds=31536000"
   volumes:
+    - ./nextcloud/data/apps:/config/www/nextcloud/apps
     - ./nextcloud/data/crontabs:/config/crontabs
     - ./nextcloud/data/generated-config:/config/www/nextcloud/config
     - ./nextcloud/data/files:/data

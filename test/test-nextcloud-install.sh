@@ -90,6 +90,13 @@ function test_oidc_client_secret () {
     test_field "former client secret" "authelia token endpoint" "$(oidc_token_error JDUkcm91bmRzPTUz)" "invalid_client"
 }
 
+# Applications must be in the installation directory, or they are lost with the container. user_oidc is not shipped with
+# Nextcloud: it stands for any application installed by the user.
+function test_apps_persistence () {
+    local appinfo="${DIST_DIR}/nextcloud/data/apps/user_oidc/appinfo/info.xml"
+    test_field "user_oidc in installation directory" "${appinfo}" "$([[ -f "${appinfo}" ]] && echo present || echo missing)" "present"
+}
+
 function test_cron () {
     function croncount () {
         pattern="${1}"
@@ -120,6 +127,7 @@ test_install
 test_nextcloud_api
 test_oidc
 test_oidc_client_secret
+test_apps_persistence
 test_cron
 test_trusted_proxies
 test_cli_url

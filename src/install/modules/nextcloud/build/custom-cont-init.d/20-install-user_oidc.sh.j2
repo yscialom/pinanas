@@ -1,16 +1,9 @@
 {%- import 'secrets.j2' as secrets with context -%}
 #!/bin/bash
 
-function occ () { sudo -u abc php /app/www/public/occ "$@" ; }
+[[ -f /config/www/nextcloud/config/installed ]] && exit
 
-if [[ -f /config/www/nextcloud/config/installed ]] ; then
-  # Applications are lost with the container (docker compose down), but their configuration is kept in database.
-  if [[ ! -d /config/www/nextcloud/apps/user_oidc ]] ; then
-    echo "*** Reinstalling Nextcloud user_oidc application ***"
-    occ app:install user_oidc
-  fi
-  exit
-fi
+function occ () { sudo -u abc php /app/www/public/occ "$@" ; }
 
 function install_user_oidc () {
   echo "*** Installing Nextcloud user_oidc application ***"

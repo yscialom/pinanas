@@ -55,7 +55,8 @@ docker compose build nextcloud
 docker compose up -d --no-deps nextcloud
 docker compose restart authelia
 ```
-Do not use `docker compose down`: the Nextcloud applications you installed would have to be installed again.
+Do not use `docker compose down` unless you have followed
+[Keeping the applications of Nextcloud](UPGRADE-nextcloud-apps.md): the applications you installed would be lost.
 
 Nextcloud keeps the old secret in its database. Once `docker compose ps` shows `nextcloud` as `healthy`, replace it:
 ```bash
