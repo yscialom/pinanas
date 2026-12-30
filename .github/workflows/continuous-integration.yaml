@@ -106,6 +106,12 @@ jobs:
           cd dist
           ../test/pull-images.sh
 
+      # Without a staging ACME server, Traefik uses the production one.
+      - name: Check that ACME uses the staging server
+        run: |
+          grep -q acme-staging-v02 dist/traefik/config/traefik.yaml \
+            || { echo "::error::Traefik does not use the Let's Encrypt staging server"; exit 1; }
+
       - name: Start
         run: |
           cd dist

@@ -181,8 +181,47 @@ jobs:
           env | grep ^settings_pinanas_ | ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cat >~/.ssh/environment"
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "envsubst <~/pinanas-src/test/settings.yaml.d/cd.yaml >~/pinanas/settings.yaml"
 
+      - name: Link test media
+        run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "if [[ -d ~/pinanas-testmedia && ! -e ~/pinanas/media ]] ; then ln -s ~/pinanas-testmedia ~/pinanas/media ; fi"
+
       - name: Install
         run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && ~/pinanas-src/src/install/installer.sh && rm ~/.ssh/environment"
+
+      # UAT_TLS_MODE=provided: serve the certificate of ~/pinanas-tls instead of requesting one.
+      # Inline on purpose: it must not depend on the deployed branch. Any failure stops the
+      # deployment; there is no fallback to ACME.
+      - name: Use the provided TLS certificate
+        if: vars.UAT_TLS_MODE == 'provided'
+        run: |
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "bash -s" <<'EOF'
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          domain=uat.home.scialom.org
+          cert=~/pinanas-tls/fullchain.pem
+          key=~/pinanas-tls/privkey.pem
+
+          [[ -r $cert ]] || fail "Missing or unreadable file: ~/pinanas-tls/fullchain.pem"
+          [[ -r $key ]] || fail "Missing or unreadable file: ~/pinanas-tls/privkey.pem"
+          openssl x509 -in "$cert" -noout -checkend 86400 >/dev/null \
+            || fail "The provided certificate is invalid, expired or expires within 24 hours"
+          sans=$(openssl x509 -in "$cert" -noout -ext subjectAltName | tr ',' '\n' | tr -d ' ')
+          for name in "$domain" "*.$domain"; do
+            grep -qxF "DNS:$name" <<<"$sans" || fail "The provided certificate does not cover $name"
+          done
+          cert_public_key=$(openssl x509 -in "$cert" -noout -pubkey)
+          key_public_key=$(openssl pkey -in "$key" -passin pass: -pubout 2>/dev/null) \
+            || fail "The provided private key cannot be read (it must not be encrypted)"
+          [[ "$cert_public_key" == "$key_public_key" ]] || fail "The private key does not match the certificate"
+
+          cd ~/pinanas
+          yq -iy '.services.traefik.labels -= ["traefik.http.routers.traefik-secure.tls.certresolver=myresolver"]
+            | .services.traefik.volumes += ["../pinanas-tls:/certs:ro"]' docker-compose.yaml
+          yq -iy '.tls.certificates = [{"certFile": "/certs/fullchain.pem", "keyFile": "/certs/privkey.pem"}]' traefik/config/config.yaml
+          if grep -qi certresolver docker-compose.yaml traefik/config/config.yaml; then
+            fail "A certresolver remains: Traefik could request a certificate"
+          fi
+          echo "Traefik will serve the provided certificate"
+          EOF
 
 
   start:
@@ -206,10 +245,30 @@ jobs:
       - name: Pull
         run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && if [[ -f ~/pinanas-src/test/pull-images.sh ]] ; then bash ~/pinanas-src/test/pull-images.sh ; else docker compose pull ; fi"
 
+      # Without a staging ACME server, Traefik uses the production one.
+      - name: Check that ACME uses the staging server
+        run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "grep -q acme-staging-v02 ~/pinanas/traefik/config/traefik.yaml" || { echo "::error::Traefik does not use the Let's Encrypt staging server"; exit 1; }
+
       - name: Start
         run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose up -d dhcpd ; timeout 900 docker compose up -d --scale dhcpd=0 --wait"
 
+      - name: Check the served TLS certificate
+        if: vars.UAT_TLS_MODE == 'provided'
+        run: |
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "bash -s" <<'EOF'
+          set -euo pipefail
+          served=$(openssl s_client -connect localhost:8443 -servername auth.uat.home.scialom.org </dev/null 2>/dev/null \
+            | openssl x509 -noout -issuer -fingerprint -sha256) \
+            || { echo "::error::Traefik serves no certificate on port 8443"; exit 1; }
+          provided=$(openssl x509 -in ~/pinanas-tls/fullchain.pem -noout -issuer -fingerprint -sha256)
+          echo "Served certificate:"
+          echo "$served"
+          [[ "$served" == "$provided" ]] \
+            || { echo "::error::The served certificate is not the provided one"; exit 1; }
+          EOF
+
       - name: Import Let's Encrypt stagging root CA
+        if: vars.UAT_TLS_MODE != 'provided'
         run: |
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "curl -o ~/pinanas/letsencrypt-stg-root-x1.pem https://letsencrypt.org/certs/staging/letsencrypt-stg-root-x1.pem"
           echo -n "Nexcloud... "
@@ -221,6 +280,8 @@ jobs:
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "docker exec jellyfin curl -o /usr/share/ca-certificates/misc/letsencrypt-stg-root-x1.crt https://letsencrypt.org/certs/staging/letsencrypt-stg-root-x1.pem"
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "docker exec jellyfin bash -c 'echo misc/letsencrypt-stg-root-x1.crt >> /etc/ca-certificates.conf'"
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "docker exec jellyfin update-ca-certificates"
+          # Jellyfin only trusts the new root once restarted.
+          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose restart jellyfin"
           echo "OK"
           echo -n "Immich... "
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cp ~/pinanas/letsencrypt-stg-root-x1.pem ~/pinanas/immich/config/."
