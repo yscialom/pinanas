@@ -80,7 +80,7 @@ prepare () {
     file:
       path: "/pinanas/dist/{{ item[0] }}/{{ item[1] }}"
       state: directory
-      mode: 0755
+      mode: "{{ '0750' if item == ['jellyfin', 'data'] else '0755' }}" # jellyfin/data holds password reset codes
     loop: "{{ ['adguardhome', 'authelia', 'database', 'dhcpd', 'duplicati', 'heimdall', 'immich', 'jellyfin', 'netdata', 'nextcloud', 'traefik'] | product(['config', 'data']) | list }}"
   - name: ensure log directories exist
     file:
