@@ -51,6 +51,45 @@ function test_oidc () {
     web_expect "${expected_discovery_endpoint}" -c 200
 }
 
+# Authenticate to Authelia as Nextcloud, with a dummy authorization code. Print the error answered by Authelia:
+# - invalid_grant: the client is authenticated, only the code is refused;
+# - invalid_client: the client secret is refused.
+# Use the secret registered in Nextcloud, unless one is given. It never leaves the container.
+function oidc_token_error () {
+    docker exec -i -u "$(id -u)" nextcloud php -- "${authelia}" "$@" <<'EOF'
+<?php
+require '/app/www/public/lib/base.php';
+$secret = $argv[2] ?? \OCP\Server::get(\OCP\Security\ICrypto::class)->decrypt(
+    \OCP\Server::get(\OCP\IDBConnection::class)
+        ->executeQuery("SELECT client_secret FROM *PREFIX*user_oidc_providers WHERE identifier = 'Authelia'")
+        ->fetchOne());
+$response = file_get_contents('http://authelia:9091/api/oidc/token', false, stream_context_create(['http' => [
+    'method' => 'POST',
+    'header' => [
+        'Content-Type: application/x-www-form-urlencoded',
+        'X-Forwarded-Proto: https',
+        "X-Forwarded-Host: {$argv[1]}",
+    ],
+    'content' => http_build_query([
+        'grant_type' => 'authorization_code',
+        'client_id' => 'nextcloud',
+        'client_secret' => $secret,
+        'code' => 'dummy',
+        'code_verifier' => str_repeat('0', 43),
+        'redirect_uri' => 'https://' . preg_replace('/^auth\./', 'cloud.', $argv[1]) . '/apps/user_oidc/code',
+    ]),
+    'ignore_errors' => true,
+]]));
+echo json_decode($response)->error ?? 'no error';
+EOF
+}
+
+function test_oidc_client_secret () {
+    test_field "registered client secret" "authelia token endpoint" "$(oidc_token_error)" "invalid_grant"
+    # constant secret of PiNanas v1.0.0 to v1.2.0, see docs/UPGRADE-nextcloud-oidc.md
+    test_field "former client secret" "authelia token endpoint" "$(oidc_token_error JDUkcm91bmRzPTUz)" "invalid_client"
+}
+
 function test_cron () {
     function croncount () {
         pattern="${1}"
@@ -80,6 +119,7 @@ function test_nginx_timeout () {
 test_install
 test_nextcloud_api
 test_oidc
+test_oidc_client_secret
 test_cron
 test_trusted_proxies
 test_cli_url
