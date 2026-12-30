@@ -1,6 +1,6 @@
 ## === JELLYFIN ===
 jellyfin:
-  image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls66
+  image: lscr.io/linuxserver/jellyfin:version-12.4ubu2604
   container_name: jellyfin
   networks:
     pinanas:
@@ -14,7 +14,6 @@ jellyfin:
     - PGID={{ PGID }}
   labels:
     - "traefik.enable=true"
-    # Traefik reaches Jellyfin through their dedicated network, the only one Jellyfin trusts (KnownProxies)
     - "traefik.docker.network={{ internal.install.path | basename }}_jellyfin"
     - "traefik.http.middlewares.jellyfin-https-redirect.redirectscheme.scheme=https"
     - "traefik.http.routers.jellyfin-secure.entrypoints=https"
@@ -31,7 +30,6 @@ jellyfin:
     - ./logs/jellyfin:/config/log
     - ./media:/data/media:ro
   healthcheck:
-    # Healthy, hence routed by Traefik, only once the installer has set up the administrator (.pinanas-initialized)
     test: ["CMD-SHELL", "test -f /config/.pinanas-initialized && [ \"$$(curl -fsS -m 5 http://localhost:8096/health)\" = Healthy ] && curl -fsS -m 5 http://localhost:8096/System/Info/Public | grep -q '\"StartupWizardCompleted\":true'"]
     interval: 30s
     timeout: 15s
