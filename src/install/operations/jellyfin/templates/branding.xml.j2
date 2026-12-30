@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<BrandingOptions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <!-- a form, not a link: jellyfin-web opens links in another window, which the Android application never leaves -->
+  <LoginDisclaimer>&lt;p&gt;Do not type your PiNanas password in the form: use the button below.&lt;/p&gt;
+&lt;form action="https://media.{{ pinanas.domain }}{{ ":" ~ pinanas.ports.https if pinanas.ports.https != 443 else "" }}/sso/OID/start/Authelia"&gt;&lt;button class="raised block emby-button button-submit"&gt;Sign in with Authelia&lt;/button&gt;&lt;/form&gt;</LoginDisclaimer>
+</BrandingOptions>

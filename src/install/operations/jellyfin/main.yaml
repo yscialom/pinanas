@@ -10,6 +10,10 @@
       loop:
       - data
       - data/config
+      - data/config/data
+      - data/config/data/plugins
+      - data/config/data/plugins/configurations
+      - data/config/data/plugins/SSO-Auth_6.4.0.0
     - name: seed jellyfin's configuration files # once: jellyfin rewrites them
       template:
         src: "/pinanas/src/install/operations/jellyfin/templates/{{ item }}.j2"
@@ -18,3 +22,24 @@
       loop:
       - system.xml
       - network.xml
+      - branding.xml
+    - name: seed the configuration of the SSO plugin # once: it holds the links of the accounts
+      template:
+        src: /pinanas/src/install/operations/jellyfin/templates/SSO-Auth.xml.j2
+        dest: /pinanas/dist/jellyfin/data/config/data/plugins/configurations/SSO-Auth.xml
+        mode: 0640 # it holds the client secret
+        force: no
+    - name: download the SSO plugin
+      get_url:
+        url: https://github.com/MaxRink/jellyfin-plugin-sso/releases/download/v6.4.0.0/sso-auth_6.4.0.0.zip
+        checksum: sha256:f5dca54f6d5a4962c8de0aedf416d8e31a4204371955afa1349abbc5c7e65428
+        dest: /tmp/sso-auth_6.4.0.0.zip
+      register: sso_plugin
+      until: sso_plugin is succeeded
+      retries: 5
+      delay: 10
+    - name: install the SSO plugin
+      unarchive:
+        src: /tmp/sso-auth_6.4.0.0.zip
+        dest: /pinanas/dist/jellyfin/data/config/data/plugins/SSO-Auth_6.4.0.0
+        remote_src: yes
