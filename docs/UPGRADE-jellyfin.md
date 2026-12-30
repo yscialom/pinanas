@@ -98,8 +98,8 @@ Check
 -----
 
 - `docker compose ps`: every service is `healthy`.
-- `https://media.home.example.com` asks you to log in with Authelia, then shows the login page of Jellyfin.
-- To get into Jellyfin, read [Jellyfin](INSTALL.md#jellyfin).
+- `https://media.home.example.com` shows the login page of Jellyfin, and its button **Sign in with Authelia** signs you
+  in. Read [Jellyfin](INSTALL.md#jellyfin): administrators, Android application, Quick Connect, Chromecast.
 
 
 Rollback
