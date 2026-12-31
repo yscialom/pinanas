@@ -173,18 +173,12 @@ function test_administrators () {
 }
 
 # last: it empties the bucket of the rate limit
+# About 11 requests out of 20 pass. More: traefik reloaded its configuration, which any container start may do.
 function test_rate_limit () {
     local codes="$(for i in $(seq 20) ; do http_code "${jellyfin_url_public}/sso/ratelimit-probe" ; echo ; done)"
-    check "single sign-on routes are rate limited ($(tr '\n' ' ' <<<"${codes}"))" grep -q '^429$' <<<"${codes}"
-    if ! grep -q '^429$' <<<"${codes}" ; then
-        info "routers used, then the state of the containers and their last events:"
-        grep -F /sso/ratelimit-probe "${DIST_DIR}/logs/traefik/access.log" | tail -n 20
-        docker ps --format '{{.Names}} {{.Status}}'
-        docker events --since 2m --until 0s --filter event=start --filter event=die --filter event=health_status \
-            --format '{{.Time}} {{.Actor.Attributes.name}} {{.Action}}' | grep -v ' exec_' | tail -n 100
-    fi
+    check "single sign-on routes are rate limited ($(tr '\n' ' ' <<<"${codes}"))" test "$(grep -c '^429$' <<<"${codes}")" -ge 5
     codes="$(for i in $(seq 20) ; do http_code "${jellyfin_url_public}/Users/AuthenticateByName" ; echo ; done)" # GET: no failure
-    check "password sign-in routes are rate limited ($(tr '\n' ' ' <<<"${codes}"))" grep -q '^429$' <<<"${codes}"
+    check "password sign-in routes are rate limited ($(tr '\n' ' ' <<<"${codes}"))" test "$(grep -c '^429$' <<<"${codes}")" -ge 5
     codes="$(for i in $(seq 50) ; do http_code "${jellyfin_url_public}/web/" ; echo ; done)"
     check "browsing is not rate limited" bash -c '! grep -q "^429$" <<<"${1}"' - "${codes}"
 }

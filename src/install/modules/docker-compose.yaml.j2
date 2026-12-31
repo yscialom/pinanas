@@ -104,6 +104,8 @@ services:
       {% endfor %}
     labels:
       - "traefik.enable=true"
+      # else traefik picks one of its networks at random, reloads its configuration and resets the rate limits
+      - "traefik.docker.network={{ internal.install.path | basename }}_pinanas"
       - "traefik.http.middlewares.sslheader.headers.customrequestheaders.X-Forwarded-Proto=https"
       - "traefik.http.middlewares.traefik-https-redirect.redirectscheme.scheme=https"
       - "traefik.http.routers.traefik-secure.entrypoints=https"
