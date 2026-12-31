@@ -198,53 +198,6 @@ jobs:
       - name: Install
         run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && ~/pinanas-src/src/install/installer.sh && rm ~/.ssh/environment"
 
-      # UAT_TLS_MODE=provided: serve the certificate of ~/pinanas-tls instead of requesting one.
-      # Inline on purpose: it must not depend on the deployed branch. Any failure stops the
-      # deployment; there is no fallback to ACME.
-      - name: Use the provided TLS certificate
-        if: vars.UAT_TLS_MODE == 'provided'
-        env:
-          DEPLOY_DOMAIN: ${{ secrets.DEPLOY_DOMAIN }}
-        run: |
-          # ssh gives its command to a remote shell: quote the argument for it.
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "bash -s -- $(printf '%q' "$DEPLOY_DOMAIN")" <<'EOF'
-          set -euo pipefail
-          fail() { echo "::error::$1"; exit 1; }
-          domain=${1:-}
-          cert=~/pinanas-tls/fullchain.pem
-          key=~/pinanas-tls/privkey.pem
-
-          [[ -n $domain ]] || fail "Secret DEPLOY_DOMAIN of the UAT environment is not set"
-          # Errors of yq are hidden: they can quote lines of files which hold secrets.
-          configured=$(yq -r '.pinanas.domain' ~/pinanas/settings.yaml 2>/dev/null) \
-            || fail "Cannot read pinanas.domain in ~/pinanas/settings.yaml"
-          [[ "$domain" == "$configured" ]] \
-            || fail "Secret DEPLOY_DOMAIN differs from pinanas.domain in ~/pinanas/settings.yaml"
-          [[ -r $cert ]] || fail "Missing or unreadable file: ~/pinanas-tls/fullchain.pem"
-          [[ -r $key ]] || fail "Missing or unreadable file: ~/pinanas-tls/privkey.pem"
-          openssl x509 -in "$cert" -noout -checkend 86400 >/dev/null \
-            || fail "The provided certificate is invalid, expired or expires within 24 hours"
-          sans=$(openssl x509 -in "$cert" -noout -ext subjectAltName | tr ',' '\n' | tr -d ' ')
-          for name in "$domain" "*.$domain"; do
-            grep -qxF "DNS:$name" <<<"$sans" || fail "The provided certificate does not cover $name"
-          done
-          cert_public_key=$(openssl x509 -in "$cert" -noout -pubkey)
-          key_public_key=$(openssl pkey -in "$key" -passin pass: -pubout 2>/dev/null) \
-            || fail "The provided private key cannot be read (it must not be encrypted)"
-          [[ "$cert_public_key" == "$key_public_key" ]] || fail "The private key does not match the certificate"
-
-          cd ~/pinanas
-          yq -iy '.services.traefik.labels -= ["traefik.http.routers.traefik-secure.tls.certresolver=myresolver"]
-            | .services.traefik.volumes += ["../pinanas-tls:/certs:ro"]' docker-compose.yaml 2>/dev/null \
-            || fail "Cannot modify docker-compose.yaml"
-          yq -iy '.tls.certificates = [{"certFile": "/certs/fullchain.pem", "keyFile": "/certs/privkey.pem"}]' traefik/config/config.yaml 2>/dev/null \
-            || fail "Cannot modify traefik/config/config.yaml"
-          if grep -qi certresolver docker-compose.yaml traefik/config/config.yaml; then
-            fail "A certresolver remains: Traefik could request a certificate"
-          fi
-          echo "Traefik will serve the provided certificate"
-          EOF
-
 
   start:
     name: Start
@@ -274,27 +227,7 @@ jobs:
       - name: Start
         run: ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "cd ~/pinanas && docker compose up -d dhcpd ; timeout 900 docker compose up -d --scale dhcpd=0 --wait"
 
-      - name: Check the served TLS certificate
-        if: vars.UAT_TLS_MODE == 'provided'
-        env:
-          DEPLOY_DOMAIN: ${{ secrets.DEPLOY_DOMAIN }}
-        run: |
-          # ssh gives its command to a remote shell: quote the argument for it.
-          ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "bash -s -- $(printf '%q' "$DEPLOY_DOMAIN")" <<'EOF'
-          set -euo pipefail
-          domain=${1:-}
-          served=$(openssl s_client -connect localhost:8443 -servername "auth.$domain" </dev/null 2>/dev/null \
-            | openssl x509 -noout -issuer -fingerprint -sha256) \
-            || { echo "::error::Traefik serves no certificate on port 8443"; exit 1; }
-          provided=$(openssl x509 -in ~/pinanas-tls/fullchain.pem -noout -issuer -fingerprint -sha256)
-          echo "Served certificate:"
-          echo "$served"
-          [[ "$served" == "$provided" ]] \
-            || { echo "::error::The served certificate is not the provided one"; exit 1; }
-          EOF
-
       - name: Import Let's Encrypt stagging root CA
-        if: vars.UAT_TLS_MODE != 'provided'
         run: |
           ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -C "curl -o ~/pinanas/letsencrypt-stg-root-x1.pem https://letsencrypt.org/certs/staging/letsencrypt-stg-root-x1.pem"
           echo -n "Nexcloud... "
