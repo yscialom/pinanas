@@ -57,6 +57,17 @@ chain = FORWARD
 [traefik-auth]
 enabled = true
 chain = FORWARD
+{% if 'jellyfin' in pinanas.applications %}
+
+[jellyfin-auth]
+enabled = true
+chain = FORWARD
+logpath = %(remote_logs_path)s/traefik/access.log
+maxretry = 10
+findtime = 10m
+bantime = 10m
+bantime.rndtime = 2m
+{% endif %}
 
 
 

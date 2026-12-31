@@ -190,10 +190,94 @@ first scan, one hour after the start; to scan at once, use _Dashboard → Scan a
 
 `pinanas-system` exists because Jellyfin needs an administrator. Its password is random and is not kept: nobody knows it,
 and the account is hidden from the login page. The login `pinanas-system` is therefore reserved, and must not be used in
-`settings.yaml`. Jellyfin accounts are not yet connected to Authelia: to get into Jellyfin, follow the procedure below.
+`settings.yaml`.
 
 Jellyfin is only reachable (`healthy`) once set up. If the installer was interrupted, run it again: it empties
 `jellyfin/data/config` and starts over. It refuses to do so if this folder has been used.
+
+### Signing in
+
+Open `https://media.home.example.com` and click **Sign in with Authelia**: every PiNanas user has access to every
+library. Do not type your PiNanas password in the form of Jellyfin: these accounts have no password which Jellyfin
+accepts, and repeated attempts get your address banned.
+
+Jellyfin is reachable from the Internet and is not behind the Authelia portal: it asks Authelia to identify users itself
+(single sign-on). Two consequences:
+
+- The second factor is not asked: a Jellyfin administrator signs in with one factor (the password of PiNanas).
+- Failed sign-ins are limited per address (rate limit), and banned by fail2ban after 10 failures in 10 minutes, for
+  10 minutes at first and longer on recurrence. A ban covers every service of PiNanas; the local network is never
+  banned. A malicious web page can make its visitor's browser send wrong passwords, and so get that visitor banned: this
+  is inherent to banning on failures. To unban: `docker exec fail2ban fail2ban-client set jellyfin-auth unbanip <IP>`.
+
+### Android application, Quick Connect, Chromecast
+
+- **Android**: install the official "Jellyfin" application from the Play Store (the F-Droid variant has no Chromecast),
+  add `https://media.home.example.com`, then tap **Sign in with Authelia**.
+- **Quick Connect** signs a device (a TV, for instance) in without typing a password on it. The device shows a code;
+  on your phone or computer, open `https://media.home.example.com/sso/OID/start/Authelia?qc=CODE`, sign in and click
+  **Authorize**.
+  **Never approve a code which you did not just see on your own device, in particular one received by message or in a
+  link: approving it gives its sender access to your account.**
+- **Chromecast**: phone and Chromecast on the same Wi-Fi, then the cast icon of the application. The Chromecast reaches
+  PiNanas by its public name, and requires a certificate from Let's Encrypt's production server.
+
+If your HTTPS port is not 443, add it to these addresses (`https://media.home.example.com:8443/...`).
+
+### Administrators
+
+`settings.yaml` decides who administers Jellyfin: the users of the group `admin`, and only them. Do not grant or remove
+this right in Jellyfin: it is overwritten at each sign-in. After a change of the groups:
+
+1. The installer does not rewrite the list of users of Authelia: move `authelia/config/users_database.yml` aside, run
+   the installer, then `docker compose restart authelia`. Passwords which users changed through Authelia are in this
+   file, and are replaced by those of `settings.yaml`.
+2. A removal only takes effect at the next sign-in of the account. To force it, revoke its sessions (_Dashboard →
+   Devices_).
+
+An account removed from `settings.yaml` stays in Jellyfin: delete it, or revoke its sessions.
+
+### Settings written once
+
+The installer writes the configuration of the single sign-on (`SSO-Auth.xml`), the sign-in button (`branding.xml`) and
+the network settings of Jellyfin once. If you change `pinanas.domain`, `pinanas.master_secret` or the HTTPS port, update
+them by hand: _Dashboard → Plugins → SSO Authentication_ (address of Authelia and client secret) and _Dashboard →
+Branding_ (address of the button).
+
+### After the loss of the Authelia database
+
+Jellyfin links each account to an identifier which Authelia generates and keeps only in `authelia/config/db.sqlite3`.
+If this database is lost or recreated (`uninstall.sh` removes it), nobody can sign in to Jellyfin any more (HTTP 409):
+the accounts still exist, but Authelia now gives their owners other identifiers. Back up the database, or export the
+identifiers:
+```bash
+docker exec authelia authelia storage user identifiers export --file /config/identifiers.yml --config /config/configuration.yml
+```
+
+To recover, start from a database which holds no new identifier for these users, that is, recreate it if somebody already
+tried to sign in since the loss (second factors registered in between are lost with it):
+```bash
+docker compose stop authelia
+rm authelia/config/db.sqlite3
+docker compose up -d --wait authelia
+```
+Then either import your export:
+```bash
+docker exec authelia authelia storage user identifiers import /config/identifiers.yml --config /config/configuration.yml
+```
+or, without an export, rebuild the identifiers from the links which Jellyfin holds. This prints the commands to run:
+```bash
+python3 -I - <<'PY'
+import sqlite3, xml.etree.ElementTree as E
+data = 'jellyfin/data/config/data'
+users = {i.replace('-', '').lower(): name for i, name in
+         sqlite3.connect('file:%s/data/jellyfin.db?mode=ro' % data, uri=True).execute('SELECT Id, Username FROM Users')}
+for links in E.parse(data + '/plugins/configurations/SSO-Auth.xml').iter('CanonicalLinks'):
+    for link in links:
+        print('docker exec authelia authelia storage user identifiers add', users[link.findtext('value/guid').replace('-', '')],
+              '--identifier', link.findtext('key/string'), '--config /config/configuration.yml')
+PY
+```
 
 ### Troubleshooting without single sign-on
 

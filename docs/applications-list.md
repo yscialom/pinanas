@@ -34,7 +34,8 @@ Heimdall Application Dashboard is a dashboard for all your web applications.
 ### JELLYFIN
 Jellyfin is a Free Software Media System that puts you in control of managing and streaming your media. It is an
 alternative to the proprietary Emby and Plex, to provide media from a dedicated server to end-user devices via
-multiple apps. It requires a 64-bit system, and reads the media in `media/movies` and `media/tvshows`; see
+multiple apps. Users sign in with their PiNanas account through Authelia, from the web, the Android application or a
+Chromecast. It requires a 64-bit system, and reads the media in `media/movies` and `media/tvshows`; see
 [Jellyfin](INSTALL.md#jellyfin).
 
 ### NETDATA

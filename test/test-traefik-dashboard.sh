@@ -30,8 +30,8 @@ web_expect "https://${traefik_https}/dashboard/" -c 200
 
 # api
 api_expect "https://${traefik_https}/api/overview" -q '.http.services.total==18'
-api_expect "https://${traefik_https}/api/overview" -q '.http.middlewares.total==16'
-api_expect "https://${traefik_https}/api/overview" -q '.http.routers.total==24'
+api_expect "https://${traefik_https}/api/overview" -q '.http.middlewares.total==18'
+api_expect "https://${traefik_https}/api/overview" -q '.http.routers.total==28'
 api_expect "https://${traefik_https}/api/overview" -q '.udp.routers.total==1'
 api_expect "https://${traefik_https}/api/overview" -q '.udp.services.total==1'
 # there are no UDP middlewares in Traefik
