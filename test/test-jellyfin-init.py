@@ -221,6 +221,23 @@ def test_interruptions():
         check(result.returncode == 0, f'bootstrap starts again {result.stderr}')
         check_set_up(installation)
 
+    # about half a second long, too short for the 'run+' points above to stop there each time
+    print('bootstrap killed while Jellyfin creates its tables')
+    for name, tables in (('none', ()), ('migrations', ('__EFMigrationsHistory',)),
+                         ('no-users', ('__EFMigrationsHistory', 'ActivityLogs')),
+                         ('no-userdata', ('__EFMigrationsHistory', 'ActivityLogs', 'Users'))):
+        installation = new_installation(f'tables-{name}')
+        os.makedirs(os.path.dirname(database(installation)))
+        with contextlib.closing(sqlite3.connect(database(installation))) as connection:
+            for table in tables:
+                connection.execute(f'CREATE TABLE {table} (Id TEXT)')
+            if tables:
+                connection.execute("INSERT INTO __EFMigrationsHistory VALUES ('x')")
+            connection.commit()
+        result = run('reset', installation)
+        check(result.returncode == 0 and not os.path.exists(database(installation)),
+              f'reset passes: {name} {result.stderr}')
+
     print('bootstrap terminated (SIGTERM)')
     installation = new_installation('term')
     result = subprocess.run([sys.executable, '-I', __file__, '--kill', 'term',

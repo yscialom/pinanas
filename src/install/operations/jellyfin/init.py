@@ -193,11 +193,16 @@ def check_never_served(installation):
                     shutil.copyfile(installation.database + suffix, os.path.join(copy, 'jellyfin.db' + suffix))
             database = sqlite3.connect(os.path.join(copy, 'jellyfin.db'))
             try:
-                # a database whose creation was interrupted has no table at all
-                if database.execute("SELECT count(*) FROM sqlite_master WHERE type = 'table'").fetchone()[0]:
+                tables = {row[0] for row in database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+                if {'Users', 'UserData'} <= tables:
                     users = [row[0] for row in database.execute('SELECT Username FROM Users')]
                     played = database.execute('SELECT count(*) FROM UserData').fetchone()[0]
                 else:
+                    # Jellyfin creates its tables one after the other: interrupted, it leaves a part of them, all empty
+                    for table in sorted(tables):
+                        if not table.startswith(('__EFMigrations', 'sqlite_')) \
+                                and database.execute(f'SELECT EXISTS (SELECT 1 FROM "{table}")').fetchone()[0]:
+                            raise sqlite3.DatabaseError(f"unexpected schema, but '{table}' holds data")
                     users, played = [], 0
             finally:
                 database.close()
