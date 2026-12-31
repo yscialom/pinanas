@@ -93,6 +93,10 @@ function test_fail2ban () {
     check_code 401 "${login[@]}" "${jellyfin_url_public}/users/authenticatebyname"
     # a double quote in the request line must not hide the failure
     check_code 401 "${login[@]}" --http1.1 --request-target '/Users/AuthenticateByName?"' "${jellyfin_url_public}/"
+    # nor a path which starts like the ones of the single sign-on
+    check_code 401 "${login[@]}" --path-as-is "${jellyfin_url_public}/sso/%2e%2e/Users/AuthenticateByName"
+    # any web page can send this request from the browser of its visitor: it must not count
+    check_code 401 -X POST "${jellyfin_url_public}/sso/OID/StartLink/Authelia"
     # nor must another router pass for the login one
     check_code 401 -X POST -H "${client}, Token=\"stale\"" \
         -H 'Referer: x" 401 5 "-" "-" 9 "jellyfin-login@docker' "${jellyfin_url_public}/Sessions/Capabilities/Full"
@@ -100,7 +104,7 @@ function test_fail2ban () {
     tail -n "+$((before + 1))" "${DIST_DIR}/logs/traefik/access.log" \
         | docker exec -i fail2ban sh -c 'cat >/tmp/jellyfin-test.log'
     local matched="$(docker exec fail2ban fail2ban-regex /tmp/jellyfin-test.log /config/fail2ban/filter.d/jellyfin-auth.conf)"
-    check "the three failed sign-ins are matched, and nothing else" grep -qE ', 3 matched,' <<<"${matched}"
+    check "the four failed sign-ins are matched, and nothing else" grep -qE ', 4 matched,' <<<"${matched}"
     local proxy="$(docker inspect traefik --format "{{(index .NetworkSettings.Networks \"$(basename "${DIST_DIR}")_jellyfin\").IPAddress}}")"
     local denied="$(docker exec jellyfin sh -c 'grep -h "has been denied" /config/log/log_*.log | tail -n 1')"
     check "jellyfin sees the address of the client, not the one of traefik (${proxy})" bash -c \
@@ -171,7 +175,16 @@ function test_administrators () {
 # last: it empties the bucket of the rate limit
 function test_rate_limit () {
     local codes="$(for i in $(seq 20) ; do http_code "${jellyfin_url_public}/sso/ratelimit-probe" ; echo ; done)"
-    check "sign-in routes are rate limited" grep -q '^429$' <<<"${codes}"
+    check "single sign-on routes are rate limited ($(tr '\n' ' ' <<<"${codes}"))" grep -q '^429$' <<<"${codes}"
+    if ! grep -q '^429$' <<<"${codes}" ; then
+        info "routers used, then the state of the containers and their last events:"
+        grep -F /sso/ratelimit-probe "${DIST_DIR}/logs/traefik/access.log" | tail -n 20
+        docker ps --format '{{.Names}} {{.Status}}'
+        docker events --since 2m --until 0s --filter event=start --filter event=die --filter event=health_status \
+            --format '{{.Time}} {{.Actor.Attributes.name}} {{.Action}}' | grep -v ' exec_' | tail -n 100
+    fi
+    codes="$(for i in $(seq 20) ; do http_code "${jellyfin_url_public}/Users/AuthenticateByName" ; echo ; done)" # GET: no failure
+    check "password sign-in routes are rate limited ($(tr '\n' ' ' <<<"${codes}"))" grep -q '^429$' <<<"${codes}"
     codes="$(for i in $(seq 50) ; do http_code "${jellyfin_url_public}/web/" ; echo ; done)"
     check "browsing is not rate limited" bash -c '! grep -q "^429$" <<<"${1}"' - "${codes}"
 }
