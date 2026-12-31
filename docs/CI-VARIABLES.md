@@ -8,7 +8,6 @@ workflows expect. Update it with the workflows.
 - [Where to set them](#where-to-set-them)
 - [PiNanas settings](#pinanas-settings)
 - [Access to the UAT machine](#access-to-the-uat-machine)
-- [UAT options](#uat-options)
 - [Automatic token](#automatic-token)
 - [Files on the UAT machine](#files-on-the-uat-machine)
 
@@ -55,7 +54,7 @@ In the column "Level", _both_ means repository (for the CI) and environment `uat
 | Name | Level | Use | Mandatory, and if missing | Example |
 |---|---|---|---|---|
 | `CI_DOMAIN` | repository | Domain of the PiNanas installed by the CI | Yes. The CI stops before the installation | `ci.example.com` |
-| `DEPLOY_DOMAIN` | `uat` | Domain of PiNanas (`pinanas.domain`), which a [provided certificate](#uat-options) must cover with its subdomains | Yes. Missing or malformed, the CD stops before removing anything | `home.example.com` |
+| `DEPLOY_DOMAIN` | `uat` | Domain of PiNanas (`pinanas.domain`) | Yes. Missing or malformed, the CD stops before removing anything | `home.example.com` |
 | `settings_pinanas_master_secret` | both | Derive all PiNanas secrets | Yes. **Not checked**: the secrets are then derived from an empty string | A long random string |
 | `settings_pinanas_network_dns_provider_name` | both | DNS provider of the certificate challenge | Yes. Not checked by the validator: no certificate can be obtained | `ovh` |
 | `settings_pinanas_network_dns_provider_email` | both | Registration to Let's Encrypt | Yes. Refused | `admin@example.com` |
@@ -85,16 +84,6 @@ first connection, before removing anything.
 | `SSH_PRIVATE_KEY` | Private key of this account, without passphrase | An OpenSSH private key, with its header and footer lines |
 
 
-UAT options
------------
-
-A **variable** (not a secret) of the environment `uat`, used by the CD only.
-
-| Name | Use | Mandatory, and if missing | Format |
-|---|---|---|---|
-| `UAT_TLS_MODE` | `provided`: serve the certificate of [the UAT machine](#files-on-the-uat-machine) instead of requesting one | No. Missing or any other value: Traefik requests a certificate from the Let's Encrypt staging server | `provided` |
-
-
 Automatic token
 ---------------
 
@@ -109,8 +98,4 @@ In the home directory of `SSH_USER`. They are not created by the workflows.
 
 | Path | Use | Mandatory, and if missing | Format |
 |---|---|---|---|
-| `~/pinanas-tls/fullchain.pem` | Certificate and its chain | Only with `UAT_TLS_MODE=provided`: the CD stops | PEM, leaf first, covering `DEPLOY_DOMAIN` and `*.DEPLOY_DOMAIN`, valid for at least 24 hours |
-| `~/pinanas-tls/privkey.pem` | Its private key | Only with `UAT_TLS_MODE=provided`: the CD stops | PEM, not encrypted |
 | `~/pinanas-testmedia/` | Test media, linked as `~/pinanas/media` | No: PiNanas then starts without them | Directories `movies`, `tvshows` and `photos`, writable by the group `docker` |
-
-Keep `~/pinanas-tls` private (directory mode `0700`, files `0600`).
