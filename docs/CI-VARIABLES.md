@@ -9,7 +9,6 @@ workflows expect. Update it with the workflows.
 - [PiNanas settings](#pinanas-settings)
 - [Access to the UAT machine](#access-to-the-uat-machine)
 - [Automatic token](#automatic-token)
-- [Files on the UAT machine](#files-on-the-uat-machine)
 
 
 Where to set them
@@ -89,13 +88,3 @@ Automatic token
 
 `GITHUB_TOKEN` is a secret which GitHub creates for each run: there is nothing to set. The CD uses it to read the pull
 request on which `/deploy` was commented, with the read-only permission declared in the workflow.
-
-
-Files on the UAT machine
-------------------------
-
-In the home directory of `SSH_USER`. They are not created by the workflows.
-
-| Path | Use | Mandatory, and if missing | Format |
-|---|---|---|---|
-| `~/pinanas-testmedia/` | Test media, linked as `~/pinanas/media` | No: PiNanas then starts without them | Directories `movies`, `tvshows` and `photos`, writable by the group `docker` |
