@@ -136,6 +136,9 @@ Upgrading an installation running Jellyfin 10? Read [Upgrading Jellyfin](UPGRADE
 
 Upgrading from v1.2.0 or older? Read [Keeping the applications of Nextcloud](UPGRADE-nextcloud-apps.md) first.
 
+Upgrading from v1.0.0 to v1.2.0? Read [Changing the OpenID Connect secret of Nextcloud](UPGRADE-nextcloud-oidc.md)
+first.
+
 
 Start
 -----

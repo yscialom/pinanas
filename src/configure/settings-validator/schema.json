@@ -35,7 +35,8 @@
         },
         "master_secret": {
           "type": "string",
-          "description": "Master password to encrypt/derive all PiNanas secrets"
+          "description": "Master password to encrypt/derive all PiNanas secrets",
+          "minLength": 1
         },
         "timezone": {
           "type": "string",
