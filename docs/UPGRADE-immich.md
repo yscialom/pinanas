@@ -116,8 +116,19 @@ docker network inspect pinanas_pinanas pinanas_nextcloud pinanas_immich \
     --format '{{.Name}}: {{range .Containers}}{{.Name}} {{end}}'
 ```
 
+Up to PiNanas v1.2.0, the applications installed in Nextcloud, including the one which provides _Connect with Authelia_,
+are lost with its container. Unless `nextcloud/data/apps` already exists, copy them to the directory where the new
+`docker-compose.yaml` expects them:
+```bash
+mkdir -p nextcloud/data/apps
+docker compose cp nextcloud:/config/www/nextcloud/apps/. nextcloud/data/apps/
+grep nextcloud/data/apps docker-compose.yaml # must print a line
+```
+If `grep` prints nothing, add the line given in
+[Keeping the applications of Nextcloud](UPGRADE-nextcloud-apps.md#mount-the-directory).
+
 Disconnect each container that is not part of PiNanas (`code` in this example), then remove the containers and networks
-of PiNanas. Data is not affected:
+of PiNanas. Your files and databases are not affected:
 ```bash
 docker network disconnect pinanas_pinanas code
 docker compose down
@@ -222,6 +233,14 @@ sudo cp -a /mnt/disk/immich-redis-v2 immich/data/redis
 docker compose up -d
 ```
 Immich v2 downloads its machine learning models again, which requires an internet access.
+
+If the old `docker-compose.yaml` does not mention `nextcloud/data/apps`, Nextcloud starts without the applications you
+installed. Once `docker compose ps` shows `nextcloud` as `healthy`, copy them back:
+```bash
+docker compose cp nextcloud/data/apps/. nextcloud:/config/www/nextcloud/apps/
+docker compose restart nextcloud
+```
+Then move `nextcloud/data/apps` away, so that it is copied again if you retry the upgrade.
 
 Once everything works, delete `/mnt/disk/immich-pgsql-v4` and `/mnt/disk/immich-redis-v4`.
 

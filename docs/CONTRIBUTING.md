@@ -1,95 +1,143 @@
 Contributing to the PiNanas project
 ===================================
 
-Test PiNanas on new harware / now OSes
---------------------------------------
+This page explains how to contribute to PiNanas. Maintainers follow [RELEASING](RELEASING.md "docs/RELEASING.md") to
+publish a new version.
+
+In this document, **must** marks a rule and **should** marks a recommendation.
+
+- [Test PiNanas on new hardware or OSes](#test-pinanas-on-new-hardware-or-oses)
+- [Issues](#issues)
+- [Set up your environment](#set-up-your-environment)
+- [Branches](#branches)
+- [Pull requests](#pull-requests)
+- [Quality](#quality)
+
+
+Test PiNanas on new hardware or OSes
+------------------------------------
 
 If you happen to test PiNanas on architectures or OSes not listed in [INSTALL](INSTALL.md "docs/INSTALL.md"), please
-report your findings. You can either do a [Pull Request](#create-a-pull-request) to update PiNanas' documentation, or
-open an issue as if it was a "bug" of documentation. See [Report issues](#report-issues-bug-request-features-).
+report your findings. You can either do a [pull request](#pull-requests) to update PiNanas' documentation, or open an
+[issue](#issues) as if it was a "bug" of documentation.
 
 
-Report issues, bug, request features, ...
------------------------------------------
+Issues
+------
 
-Please report issues and bug, suggest new features, share success when testing new hardware or OSes, by [opening an _Issue_](https://github.com/yscialom/pinanas/issues/new/choose) on PiNanas Github repository.
+Report bugs, suggest features or share your success on new hardware by
+[opening an issue](https://github.com/yscialom/pinanas/issues/new/choose).
+
+- Every pull request **must** have an issue, even a very short one. The only exceptions are typos, small documentation
+  fixes and pull requests opened by bots.
+- You **should** use the bug report or feature request template.
+- An issue **should** list its acceptance criteria as checkboxes. It may be solved by several pull requests.
+
+Labels and milestones are set by the maintainers:
+
+- An issue **must** have a `type:` label and a `status:` label (`status:analysis`, `status:todo` or `status:wontdo`).
+- The `complexity:` label (`XS` to `XL`) **must** only be set when the issue moves from `status:analysis` to
+  `status:todo`.
+- An issue **should** have the milestone of the version it targets (`PiNanas X.Y.Z`).
 
 
-Improve PiNanas
----------------
+Set up your environment
+-----------------------
 
-### Get the PiNanas project
+You will need [Git](https://git-scm.com/) and a [GitHub account](https://github.com/join). If you don't really know how
+to use Git, we recommend this [guide](https://git-scm.com/book/en/v2/Getting-Started-Git-Basics).
 
-#### Prerequisites
-To contribute to project, you will need to install on your computer [Git](https://git-scm.com/) and to have a [Github
-account](https://github.com/join?source=header-home).
-
-If you don't really know how to use git, I will recommend you to check this
-[guide](https://git-scm.com/book/en/v2/Getting-Started-Git-Basics). If you are comfortable with git and GitHub, just
-go to "Create a pull request" section.
-
-##### How to configure Git
-Associate your GitHub account and your local git configuration:
-
-- Set up your name: `git config --global user.name "Firstname lastname"`
-- Set up your e-mail address: `git config --global user.email "email@example.com"`
-
-##### Get the project on your GitHub account
-You have to click on the fork button of the [PiNanas GitHub](https://github.com/yscialom/pinanas).
-
-![Github: Fork a repository](res/github-forking.png)
-
-##### Get your forked project on your computer
-Go where you want to work on the project (for example in your home directory) and enter this command (don't forget to
-replace `username` with your GitHub username):
+Associate your GitHub account and your local Git configuration:
+```bash
+git config --global user.name "Firstname Lastname"
+git config --global user.email "email@example.com"
 ```
+
+Fork the [PiNanas repository](https://github.com/yscialom/pinanas):
+
+![GitHub: fork a repository](res/github-forking.png)
+
+Then clone your fork (replace `username` with your GitHub username):
+```bash
 git clone https://github.com/username/pinanas
 ```
 
+If there is activity on the upstream repository, [sync your fork](https://help.github.com/articles/syncing-a-fork/).
 
-#### Create a branch
-To avoid conflicts when updating your fork from the upstream, always work on a branch (from `develop`):
-```
-git checkout develop
-git checkout -b feature/42-make-coffee
-```
-We recommend explicit name for your branch, such as `feature/<id>-<short-description>`.
 
-Now, you can work on your new branch. Modify code, test your changes and commit locally.
+Branches
+--------
 
-Update your GitHub repository:
-```
+- A branch **must** start from `develop`. `master` only receives [releases and hotfixes](RELEASING.md).
+  [Hotfixes](RELEASING.md#hotfix) are the exception: they start from the released version.
+- A branch **must** be named `feature/<issue>-<short-description>` or `fix/<issue>-<short-description>`. Omit the number
+  when there is no issue.
+
+For example, to work on the issue #42:
+```bash
+git switch develop
+git switch -c feature/42-make-coffee
+# modify, test, commit
 git push origin feature/42-make-coffee
 ```
 
 
-### Create a pull request
+Pull requests
+-------------
 
-On GitHub you should see your freshly-pushed branch (with commits):
+Open a pull request into `develop`. GitHub offers it when you have just pushed a branch:
 
-![Github: creating a Pull request](res/github-creating-a-pull-request.png)
+![GitHub: creating a pull request](res/github-creating-a-pull-request.png)
 
-Click the "Compare & pull request" button, you will be prompted for a name for your pull request (PR).
+### Title
 
-![Github: example of issue](res/github-issue.png)
+The title **must** be `[<issue>] <Description>`, in English and in the imperative mood. The description may start with
+the name of a component (`CI:`, `CD:`, `Immich:`, ...). The title becomes the commit message on `develop`.
 
-Example name of a pull request: `Issue 42: make coffee`
+- `[42] Make coffee`
+- `[42] Immich: start the server once its database is healthy`
+- `[] Fix a typo in INSTALL.md`: `[]` is reserved for the [exceptions](#issues) which have no issue.
 
-If you forget something, don't worry: you can continue to push commits on your branch and it will automatically update your pull request.
+### Description
 
-Now the PiNanas team can review your pull request... and merge it! If need be, do @ping the team.
+The description **must** contain:
+
+- `Closes #<issue>`, or `Refs #<issue>` if the pull request does not complete the issue (not for the exceptions which
+  have no issue);
+- the problem, the fix, how it was tested and its limits.
+
+### Review and merge
+
+- The CI and CodeQL checks **must** pass.
+- A maintainer **must** review and approve the pull request.
+- Only a human **must** merge it, including when an AI agent wrote it.
+- Pull requests **must** be squash merged, and their branch deleted. Merge commits are reserved to
+  [releases and hotfixes](RELEASING.md).
+- AI agents **should** use their own GitHub identity.
+
+### Test on UAT
+
+A pull request **should** be tested on the UAT machine: the repository owner comments `/deploy` on it. This is not
+available for pull requests from forks. Note that `/deploy` runs the workflow of `develop` with the code of the pull
+request: changes to the deployment workflow itself are not tested.
+
+Every merge into `develop` is deployed on UAT: you **should** check that this deployment succeeds.
+
+The secrets and variables which the CI and the deployment expect are listed in [CI-VARIABLES](CI-VARIABLES.md "docs/CI-VARIABLES.md").
+
+
+Quality
+-------
+
+- Code, documentation, issues and pull requests **must** be written in English.
+- YAML files **must** use the `.yaml` extension.
+- The documentation **must** be updated along with the code. A breaking change **must** come with an upgrade guide,
+  `docs/UPGRADE-<subject>.md` (see [Upgrading Immich](UPGRADE-immich.md)).
+- A new behaviour **should** have a test in `test/`, run by the CI.
+- Container image versions **must** be pinned. An upgrade pull request is titled `[<issue>] Upgrade X from A to B`.
+- A new setting **must** be added to [settings.yaml.defaults](../src/configure/settings.yaml.defaults),
+  [settings.yaml.sample](../src/configure/settings.yaml.sample) and
+  [schema.json](../src/configure/settings-validator/schema.json).
+- Secrets **must not** be committed, nor printed in CI logs.
 
 Thank you for your time, interest and effort :)
-
-#### Tips
-
-##### #1
-
-If you had to update your fork because there is activity on the upstream, you can go to this link:
-[syncing a fork](https://help.github.com/articles/syncing-a-fork/ "Github documentation").
-
-##### #2
-
-When you finished your work and about to commit the final change, you can specify *Fixes* and the GitHub id of the original issue to help the Piwigo team. This will close automatically the pull request when this will be merged on the upstream.
-
-Example of a last commit: `Fixes #42 Make coffee`.

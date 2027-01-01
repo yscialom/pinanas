@@ -1,10 +1,11 @@
 <?php
 $CONFIG = [
   'trusted_proxies' => [
-    0 => 'traefik',
+    0 => '{{ docker_subnets.pinanas }}',
   ],
   'trusted_domains' => [
     0 => 'cloud.{{ pinanas.domain }}',
   ],
+  'overwrite.cli.url' => 'https://cloud.{{ pinanas.domain }}{{ ":" ~ pinanas.ports.https if pinanas.ports.https != 443 else "" }}',
 ];
 ?>

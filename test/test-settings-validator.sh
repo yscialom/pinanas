@@ -94,7 +94,7 @@ check "pinanas/ports/https" 65536                   invalid
 check "pinanas/ports/https" http                    invalid
 
 check "pinanas/master_secret" null                                      invalid
-check "pinanas/master_secret" ""                                        valid
+check "pinanas/master_secret" ""                                        invalid
 check "pinanas/master_secret" "{}"                                      invalid
 check "pinanas/master_secret" "[]"                                      invalid
 check "pinanas/master_secret" "s3cr3t"                                  valid
@@ -138,6 +138,10 @@ check "pinanas/users" '{ "login": "janedo", "password": "azerty", "email": "jane
 check "pinanas/users" '[{ "login": "janedo", "password": "azerty" }]'                                                                           invalid
 check "pinanas/users" '[{ "login": "janedo", "email": "jane@do.it"" }]'                                                                         invalid
 check "pinanas/users" '[{ "password": "azerty", "email": "jane@do.it" }]'                                                                       invalid
+# reserved: the administrator which the installer creates in Jellyfin
+check "pinanas/users" '[{ "login": "pinanas-system", "password": "azerty", "email": "jane@do.it" }]'  invalid
+check "pinanas/users" '[{ "login": "PiNanas-System", "password": "azerty", "email": "jane@do.it" }]'  invalid
+check "pinanas/users" '[{ "login": "pinanas-systems", "password": "azerty", "email": "jane@do.it" }]'  valid
 
 check "pinanas/services" null                                                                           valid
 check "pinanas/services" '{}'                                                                           invalid
@@ -287,6 +291,7 @@ check "pinanas/applications" '{}'                                               
 check "pinanas/applications" '[]'                                               valid
 check "pinanas/applications" '[ "adguardhome" ]'                                valid
 check "pinanas/applications" '[ "netdata", "adguardhome" ]'                     valid
+check "pinanas/applications" '[ "immich" ]'                                     valid
 check "pinanas/applications" '[ "netdata", "adguardhome", "doesnotexists" ]'    invalid
 
 exit ${check_result}

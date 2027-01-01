@@ -4,9 +4,12 @@ immich-server:
   container_name: immich_server
   user: "{{ PUID }}:{{ PGID }}"
   depends_on:
-    - dhcpd
-    - immich-redis
-    - immich-database
+    dhcpd:
+      condition: service_started
+    immich-redis:
+      condition: service_healthy
+    immich-database:
+      condition: service_healthy
   networks:
     pinanas:
       aliases:
@@ -45,7 +48,7 @@ immich-server:
   restart: unless-stopped
   healthcheck:
     disable: false
-    start_period: 60s
+    start_period: 600s
 
 immich-machine-learning:
   image: ghcr.io/immich-app/immich-machine-learning:v4.0.1
@@ -69,7 +72,7 @@ immich-machine-learning:
   restart: unless-stopped
   healthcheck:
     disable: false
-    start_period: 60s
+    start_period: 600s
 
 immich-database:
   image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0

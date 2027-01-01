@@ -9,7 +9,7 @@
 
 pinanas:
   # Registered domain name. Type: string. Example: "home.example.com".
-  domain: uat.home.scialom.org
+  domain: "${DEPLOY_DOMAIN}"
 
   ports:
     http: 8080
@@ -33,13 +33,13 @@ pinanas:
   #   - "admin"
   users:
     - login: johndoe
-      password: johndoe-password
+      password: "${settings_pinanas_johndoe_password}"
       email: johndoe@example.com
       fullname: "John Doe (JD)"
       groups:
       - admin
     - login: janedoe
-      password: janedoe-password
+      password: "${settings_pinanas_janedoe_password}"
       email: janedoe@example.com
       fullname: "Jane Doe (JD)"
 

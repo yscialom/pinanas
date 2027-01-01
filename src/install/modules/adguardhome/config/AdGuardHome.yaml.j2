@@ -80,6 +80,10 @@ dns:
     answer: {{ pinanas.network.ip }}
   - domain: home
     answer: {{ pinanas.network.ip }}
+  - domain: cloud.{{ pinanas.domain }}
+    answer: {{ pinanas.network.ip }}
+  - domain: media.{{ pinanas.domain }}
+    answer: {{ pinanas.network.ip }}
   blocked_services:
   - ok
   - qq

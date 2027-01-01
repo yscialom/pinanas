@@ -1,0 +1,5 @@
+---
+  - name: ensure heimdall's start-up script is executable
+    file:
+      path: "/pinanas/dist/heimdall/config/import-applications.sh"
+      mode: 0755

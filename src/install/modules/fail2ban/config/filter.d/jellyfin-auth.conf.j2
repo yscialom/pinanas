@@ -1,0 +1,5 @@
+# Failed Jellyfin sign-ins, seen by Traefik: filtering on the name of the router cannot be bypassed
+# through the case or the encoding of the path.
+# The request line may hold double quotes: the name of the router is anchored from the end of the line.
+[Definition]
+failregex = ^<HOST> \- \S+ \[\] "POST .*" 401 \d+ ".*" \d+ "jellyfin-login@docker" "[^"]*" \d+ms$

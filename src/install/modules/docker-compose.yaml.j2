@@ -14,6 +14,12 @@ networks:
     ipam:
       config:
         - subnet: "{{ docker_subnets.immich }}"
+{% if 'jellyfin' in pinanas.applications %}
+  jellyfin: # Traefik and Jellyfin only: Jellyfin trusts this subnet for the client addresses
+    ipam:
+      config:
+        - subnet: "{{ docker_subnets.jellyfin }}"
+{% endif %}
 
 services:
 
@@ -68,7 +74,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 60s
+      start_period: 600s
     restart: unless-stopped
 
   ## === TRAEFIK ===
@@ -86,6 +92,11 @@ services:
         aliases:
           - traefik
           - traefik-dashboard
+      {% if 'jellyfin' in pinanas.applications %}
+      jellyfin:
+        aliases:
+          - auth.{{ pinanas.domain }} # Jellyfin reaches Authelia through Traefik, with a valid certificate
+      {% endif %}
     environment:
       - TZ={{ pinanas.timezone }}
       {% for var in pinanas.network.dns.provider.api %}
@@ -93,6 +104,8 @@ services:
       {% endfor %}
     labels:
       - "traefik.enable=true"
+      # else traefik picks one of its networks at random, reloads its configuration and resets the rate limits
+      - "traefik.docker.network={{ internal.install.path | basename }}_pinanas"
       - "traefik.http.middlewares.sslheader.headers.customrequestheaders.X-Forwarded-Proto=https"
       - "traefik.http.middlewares.traefik-https-redirect.redirectscheme.scheme=https"
       - "traefik.http.routers.traefik-secure.entrypoints=https"

@@ -9,7 +9,7 @@
       </key>
       <value>
         <PluginConfiguration>
-          <OidEndpoint>https://auth.{{ pinanas.domain }}:{{ pinanas.ports.https }}/.well-known/openid-configuration</OidEndpoint>
+          <OidEndpoint>https://auth.{{ pinanas.domain }}{{ ":" ~ pinanas.ports.https if pinanas.ports.https != 443 else "" }}/.well-known/openid-configuration</OidEndpoint>
           <OidClientId>jellyfin</OidClientId>
           <OidSecret>{{ secrets.make_secret('pinanas.authelia.identity_providers.oidc.clients[jellyfin].secret') }}</OidSecret>
           <Enabled>true</Enabled>
@@ -28,6 +28,14 @@
           <OidScopes>
             <string>groups</string>
           </OidScopes>
+          <DisablePushedAuthorization>true</DisablePushedAuthorization>
+          <DisableUsernameAccountAdoption>true</DisableUsernameAccountAdoption>
+          <SchemeOverride>https</SchemeOverride>
+          <!-- Authelia is only reached over HTTPS, with its certificate verified -->
+          <DisableHttps>false</DisableHttps>
+          <DoNotValidateEndpoints>false</DoNotValidateEndpoints>
+          <DoNotValidateIssuerName>false</DoNotValidateIssuerName>
+          <DoNotLoadProfile>false</DoNotLoadProfile>
           <CanonicalLinks />
         </PluginConfiguration>
       </value>

@@ -35,7 +35,8 @@
         },
         "master_secret": {
           "type": "string",
-          "description": "Master password to encrypt/derive all PiNanas secrets"
+          "description": "Master password to encrypt/derive all PiNanas secrets",
+          "minLength": 1
         },
         "timezone": {
           "type": "string",
@@ -54,7 +55,8 @@
             "properties": {
               "login": {
                 "type": "string",
-                "description": "User login"
+                "description": "User login",
+                "not": { "pattern": "^[Pp][Ii][Nn][Aa][Nn][Aa][Ss]-[Ss][Yy][Ss][Tt][Ee][Mm]$" }
               },
               "password": {
                 "type": "string",
@@ -288,7 +290,7 @@
           "items": {
             "type": "string",
             "title": "Application",
-            "enum": [ "adguardhome", "duplicati", "heimdall", "jellyfin", "netdata", "nextcloud" ]
+            "enum": [ "adguardhome", "duplicati", "heimdall", "immich", "jellyfin", "netdata", "nextcloud" ]
           }
         }
       }

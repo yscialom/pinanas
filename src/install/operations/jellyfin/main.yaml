@@ -1,20 +1,93 @@
 ---
-  - name: ensure SSO Authentification installation dir exists
-    file:
-      path: "/pinanas/dist/jellyfin/config/plugins/SSO Authentication_3.4.0.0"
-      state: directory
-      mode: 0750
-  - name: download SSO Authentification 3.4.0.0
-    unarchive:
-      src: https://github.com/9p4/jellyfin-plugin-sso/releases/download/v3.4.0.2/sso-authentication_3.4.0.0.zip
-      dest: "/pinanas/dist/jellyfin/config/plugins/SSO Authentication_3.4.0.0"
-      remote_src: yes
-  - name: ensure custom directories exists and are owned by operator
-    file:
-      path: "/pinanas/dist/jellyfin/data/misc/{{ item }}"
-      state: directory
-      mode: 0750
-    loop:
-      - metadata
-      - cache
-      - databases
+  - name: set up jellyfin
+    when: "'jellyfin' in pinanas.applications"
+    block:
+    - name: ensure jellyfin's data directory exists # at each run: the generic task sets it to 0755
+      file:
+        path: "/pinanas/dist/jellyfin/data"
+        state: directory
+        mode: 0750 # password reset codes are written under it, readable by all
+    - name: read jellyfin's service from the generated docker-compose.yaml
+      set_fact:
+        jellyfin_service: "{{ (lookup('file', '/pinanas/dist/docker-compose.yaml') | from_yaml).services.jellyfin | default({}) }}"
+
+    # An existing docker-compose.yaml is kept without --force: it may still describe an older Jellyfin
+    - name: warn that docker-compose.yaml is from an earlier version of PiNanas
+      debug:
+        msg: >-
+          WARNING: Jellyfin is not set up: docker-compose.yaml predates this version of PiNanas.
+          To upgrade Jellyfin, follow docs/UPGRADE-jellyfin.md.
+      when: "'./jellyfin/data/config:/config' not in jellyfin_service.volumes | default([])"
+
+    - name: set up jellyfin's server
+      when: "'./jellyfin/data/config:/config' in jellyfin_service.volumes | default([])"
+      vars:
+        jellyfin_init:
+        - python3
+        - /pinanas/src/install/operations/jellyfin/init.py
+        jellyfin_install: ['--install-dir', '/pinanas/dist', '--host-dir', "{{ internal.install.path }}"]
+      block:
+      - name: ensure jellyfin's configuration directory exists # otherwise docker creates it as root
+        file:
+          path: "/pinanas/dist/jellyfin/data/config"
+          state: directory
+          mode: 0750
+      - name: start an interrupted setup of jellyfin again
+        command:
+          argv: "{{ jellyfin_init + ['reset'] + jellyfin_install }}"
+        register: jellyfin_reset
+        changed_when: jellyfin_reset.stdout | length > 0
+      - name: ensure the plugin directories exist # after 'reset', which empties the folder
+        file:
+          path: "/pinanas/dist/jellyfin/data/config/{{ item }}"
+          state: directory
+          mode: 0750
+        loop:
+        - data
+        - data/plugins
+        - data/plugins/configurations
+        - data/plugins/SSO-Auth_6.4.0.0
+      - name: seed jellyfin's configuration files # once: jellyfin rewrites them
+        template:
+          src: "/pinanas/src/install/operations/jellyfin/templates/{{ item }}.j2"
+          dest: "/pinanas/dist/jellyfin/data/config/{{ item }}"
+          force: no
+        loop:
+        - system.xml
+        - network.xml
+        - branding.xml
+      - name: seed the configuration of the SSO plugin # once: it holds the links of the accounts
+        template:
+          src: /pinanas/src/install/operations/jellyfin/templates/SSO-Auth.xml.j2
+          dest: /pinanas/dist/jellyfin/data/config/data/plugins/configurations/SSO-Auth.xml
+          mode: 0600 # it holds the client secret
+          force: no
+      - name: download the SSO plugin
+        get_url:
+          url: https://github.com/MaxRink/jellyfin-plugin-sso/releases/download/v6.4.0.0/sso-auth_6.4.0.0.zip
+          checksum: sha256:f5dca54f6d5a4962c8de0aedf416d8e31a4204371955afa1349abbc5c7e65428
+          dest: /tmp/sso-auth_6.4.0.0.zip
+        register: sso_plugin
+        until: sso_plugin is succeeded
+        retries: 5
+        delay: 10
+      - name: install the SSO plugin
+        unarchive:
+          src: /tmp/sso-auth_6.4.0.0.zip
+          dest: /pinanas/dist/jellyfin/data/config/data/plugins/SSO-Auth_6.4.0.0
+          remote_src: yes
+      - name: set up jellyfin's administrator and libraries (several minutes on small hardware)
+        command:
+          argv: "{{ jellyfin_init + ['bootstrap'] + jellyfin_install + [
+            '--image', jellyfin_service.image,
+            '--domain', pinanas.domain,
+            '--subnet', docker_subnets.jellyfin,
+            '--puid', PUID | string,
+            '--pgid', PGID | string,
+            '--timezone', pinanas.timezone] }}"
+        register: jellyfin_bootstrap
+        changed_when: jellyfin_bootstrap.stdout | length > 0
+      - name: report jellyfin's setup
+        debug:
+          msg: "{{ jellyfin_reset.stdout_lines + jellyfin_bootstrap.stdout_lines }}"
+        when: (jellyfin_reset.stdout_lines + jellyfin_bootstrap.stdout_lines) | length > 0

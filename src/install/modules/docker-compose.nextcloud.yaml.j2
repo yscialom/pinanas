@@ -28,6 +28,7 @@ nextcloud-database:
     interval: 1m
     timeout: 5s
     retries: 3
+    start_period: 600s
   restart: unless-stopped
 
 nextcloud:
@@ -68,9 +69,12 @@ nextcloud:
     - "traefik.http.middlewares.hsts.headers.stspreload=true"
     - "traefik.http.middlewares.hsts.headers.stsseconds=31536000"
   volumes:
+    - ./nextcloud/data/apps:/config/www/nextcloud/apps
     - ./nextcloud/data/crontabs:/config/crontabs
     - ./nextcloud/data/generated-config:/config/www/nextcloud/config
     - ./nextcloud/data/files:/data
     - ./logs/nextcloud:/log
     - ./media:/data/media
+  healthcheck:
+    start_period: 600s
   restart: unless-stopped

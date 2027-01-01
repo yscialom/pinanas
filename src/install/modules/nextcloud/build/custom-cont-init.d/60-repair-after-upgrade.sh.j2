@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# Run the expensive repairs (e.g. mimetype migrations), which Nextcloud skips when upgrading, once per version.
+
+function occ () { sudo -u abc php /app/www/public/occ "$@" ; }
+
+version_file=/config/www/nextcloud/config/repaired-version
+version="$(occ config:system:get version)" || exit
+[[ "$(cat "${version_file}" 2>/dev/null)" == "${version}" ]] && exit
+
+echo "*** Repairing Nextcloud ${version} (this can take a while) ***"
+if occ maintenance:repair --include-expensive ; then
+  echo "${version}" | sudo -u abc tee "${version_file}" >/dev/null
+  echo "*** Nextcloud repaired ***"
+else
+  echo "*** Nextcloud repair failed, will retry on next start ***"
+fi

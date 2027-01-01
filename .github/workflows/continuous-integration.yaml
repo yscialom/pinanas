@@ -22,6 +22,12 @@ jobs:
   build:
     name: "Build & Test"
     runs-on: ubuntu-latest
+    # All jobs request a certificate for the same domain, through the same DNS-01
+    # record: two jobs running at the same time make each other fail.
+    concurrency:
+      group: pinanas-ci-acme
+      cancel-in-progress: false
+      queue: max
 
     steps:
 
@@ -29,21 +35,37 @@ jobs:
         run: |
           sudo mkdir -p /etc/systemd/resolved.conf.d
           echo -e '[Resolve]\nDNSStubListener=no' | sudo tee -a /etc/systemd/resolved.conf.d/disable-for-pinanas.conf
-          sudo systemctl force-reload systemd-resolved
+          sudo systemctl restart systemd-resolved # a reload may reopen the stub if a DNS query is in flight
+          # only look for what prevents from publishing 127.0.0.1:53/udp, see test/docker-compose.ci.yaml
+          listeners=$(sudo ss -Hlnup 'sport = :53 and ( src 127.0.0.1 or src 0.0.0.0 or src [::] )')
+          if [ -n "$listeners" ]; then
+            echo "::error::Port 53/udp is still in use"
+            echo "$listeners"
+            exit 1
+          fi
           sudo rm /etc/resolv.conf
           sudo ln -s ../run/systemd/resolve/resolv.conf /etc/resolv.conf
-          sudo resolvectl dns eth0 8.8.8.8 8.8.4.4
+          # the interface name depends on the runner's host (eth0 on Azure, not on AWS)
+          interfaces="$(ip -o route show default | awk '{ for (i = 1; i < NF; i++) if ($i == "dev") print $(i + 1) }' | sort -u)"
+          if [ -z "${interfaces}" ]; then
+              echo "::error::No default route: cannot find the network interface to set the DNS servers on."
+              exit 1
+          fi
+          for interface in ${interfaces}; do
+              sudo resolvectl dns "${interface}" 8.8.8.8 8.8.4.4
+          done
 
       - name: "Prepare test environment: download Let's Encrypt's staging root certificate"
         run: curl -o /tmp/letsencrypt-stg-root-x1.pem 'https://letsencrypt.org/certs/staging/letsencrypt-stg-root-x1.pem'
 
       - name: Clone
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0 # tags are needed by 'git describe'
 
       - name: Configure
         env:
+          CI_DOMAIN: "${{ secrets.CI_DOMAIN }}"
           settings_pinanas_master_secret: "${{ secrets.settings_pinanas_master_secret }}"
           settings_pinanas_network_dns_provider_api: "${{ secrets.settings_pinanas_network_dns_provider_api }}"
           settings_pinanas_network_dns_provider_email: "${{ secrets.settings_pinanas_network_dns_provider_email }}"
@@ -54,6 +76,7 @@ jobs:
           settings_pinanas_network_smtp_sender: "${{ secrets.settings_pinanas_network_smtp_sender }}"
           settings_pinanas_network_smtp_username: "${{ secrets.settings_pinanas_network_smtp_username }}"
         run: |
+          [ -n "${CI_DOMAIN}" ] || { echo "::error::Secret CI_DOMAIN is not set"; exit 1; }
           git init dist # detach dist from the sources repository, as in a real installation
           mkdir -p dist/immich/data external/media external/upload
           ln -s "${PWD}/external/media" dist/media               # absolute symlink
@@ -61,7 +84,7 @@ jobs:
           envsubst <test/settings.yaml.d/ci.yaml >dist/settings.yaml
 
       - name: Cache pip wheels
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         with:
           path: dist/.venv/.pip-cache
           key: pip-${{ hashFiles('src/configure/settings-validator/requirements.txt', 'src/install/installer/requirements.txt') }}
@@ -71,13 +94,36 @@ jobs:
           export DOCKER_BUILDKIT=1
           cd dist && ../src/install/installer.sh
 
+      - name: Test OpenID Connect client secrets
+        run: test/test-oidc-secrets.sh dist
+
+      - name: Publish ports on 127.0.0.1 only
+        run: cp test/docker-compose.ci.yaml dist/docker-compose.override.yaml
+
       - name: Test VERSION file
         run: test/test-version.sh dist
+
+      - name: Pull and build images
+        run: |
+          cd dist
+          ../test/pull-images.sh
+
+      # Without a staging ACME server, Traefik uses the production one.
+      - name: Check that ACME uses the staging server
+        run: |
+          grep -q acme-staging-v02 dist/traefik/config/traefik.yaml \
+            || { echo "::error::Traefik does not use the Let's Encrypt staging server"; exit 1; }
 
       - name: Start
         run: |
           cd dist
           timeout 240 docker compose up -d --wait
+
+      - name: Diagnose containers
+        if: failure()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: test/diagnose-containers.sh dist
 
       - name: Test dhcpd configuration file
         run: test/test-dhcpd.sh dist
@@ -90,6 +136,16 @@ jobs:
 
       - name: Test Immich
         run: test/test-immich.sh dist
+
+      - name: Test Heimdall
+        run: test/test-heimdall.sh dist
+
+      - name: Test the initialisation of Jellyfin
+        run: test/test-jellyfin-init.py
+
+      # leaves Jellyfin not initialised, and restarts the whole installation: keep it after the other applications
+      - name: Test Jellyfin
+        run: test/test-jellyfin.sh dist
 
       - name: Test settings.yaml validator
         run: test/test-settings-validator.sh dist

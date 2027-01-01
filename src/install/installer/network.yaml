@@ -5,7 +5,7 @@
   # All of them must be set: docker could give the subnet chosen for one network to another one, created before it.
   - name: look for existing networks
     command: "docker network inspect {{ internal.install.path | basename }}_{{ item }}"
-    loop: ['pinanas', 'nextcloud', 'immich']
+    loop: ['pinanas', 'nextcloud', 'immich', 'jellyfin']
     register: existing_networks
     changed_when: false
     failed_when: existing_networks.rc != 0 and existing_networks.stderr is not search('not found|No such network')

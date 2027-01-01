@@ -6,4 +6,6 @@ RUN chmod +x /healthcheck.sh
 COPY custom-cont-init.d/ /custom-cont-init.d
 RUN chmod +x /custom-cont-init.d/*
 
+COPY nginx/pinanas.conf /etc/nginx/http.d/pinanas.conf
+
 HEALTHCHECK --timeout=5s CMD /healthcheck.sh

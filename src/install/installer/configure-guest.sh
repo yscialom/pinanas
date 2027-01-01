@@ -80,14 +80,21 @@ prepare () {
     file:
       path: "/pinanas/dist/{{ item[0] }}/{{ item[1] }}"
       state: directory
-      mode: 0755
+      mode: "{{ '0750' if item == ['jellyfin', 'data'] else '0755' }}" # jellyfin/data holds password reset codes
     loop: "{{ ['adguardhome', 'authelia', 'database', 'dhcpd', 'duplicati', 'heimdall', 'immich', 'jellyfin', 'netdata', 'nextcloud', 'traefik'] | product(['config', 'data']) | list }}"
   - name: ensure log directories exist
     file:
       path: "/pinanas/dist/logs/{{ item }}"
       state: directory
       mode: 0750
-    loop: ['authelia', 'fail2ban', 'nextcloud', 'traefik']
+    loop: ['authelia', 'fail2ban', 'jellyfin', 'nextcloud', 'traefik']
+  - name: ensure log files watched by fail2ban exist
+    copy:
+      content: ""
+      dest: "/pinanas/dist/logs/{{ item }}"
+      mode: 0640
+      force: no # never touch an existing log
+    loop: ['authelia/authelia.log', 'nextcloud/nextcloud.log', 'traefik/access.log']
   - name: ensure media directories exist
     file:
       path: "/pinanas/dist/media/{{ item }}"
