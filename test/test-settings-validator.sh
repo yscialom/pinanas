@@ -94,7 +94,7 @@ check "pinanas/ports/https" 65536                   invalid
 check "pinanas/ports/https" http                    invalid
 
 check "pinanas/master_secret" null                                      invalid
-check "pinanas/master_secret" ""                                        valid
+check "pinanas/master_secret" ""                                        invalid
 check "pinanas/master_secret" "{}"                                      invalid
 check "pinanas/master_secret" "[]"                                      invalid
 check "pinanas/master_secret" "s3cr3t"                                  valid
